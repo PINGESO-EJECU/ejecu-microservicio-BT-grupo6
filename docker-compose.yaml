@@ -52,6 +52,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       TZ: ${TZ}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_AUDIENCES: ${JWT_AUDIENCES:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

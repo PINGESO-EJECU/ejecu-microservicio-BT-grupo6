@@ -90,7 +90,7 @@ func crearCuenta(t *testing.T, ctx context.Context, conexion *pgx.Conn, correo, 
 	return id
 }
 
-func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.Builder) {
+func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.Builder) string {
 	t.Helper()
 
 	cookiesCliente, err := cookiejar.New(nil)
@@ -164,6 +164,7 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 	pedir("Consulta con sesión activa", http.MethodGet, rutaSesionActual, "")
 	pedir("Cierre de sesión", http.MethodDelete, rutaSesiones, "")
 	pedir("Consulta después del cierre", http.MethodGet, rutaSesionActual, "")
+	return sesion.Value
 }
 
 func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte, permisosEsperados []string) {
