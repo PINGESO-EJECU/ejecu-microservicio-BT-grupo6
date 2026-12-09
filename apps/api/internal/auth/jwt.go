@@ -9,6 +9,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,10 +53,11 @@ type EmisorJWT struct {
 	kid          string
 	jwks         ConjuntoJWKS
 	ahora        func() time.Time
+	audiencias   jwt.ClaimStrings
 }
 
 // NuevoEmisorJWT carga una clave privada Ed25519 en formato PKCS#8 PEM o genera una efímera si pemClave está vacío.
-func NuevoEmisorJWT(pemClave string) (*EmisorJWT, error) {
+func NuevoEmisorJWT(pemClave string, audiencias ...string) (*EmisorJWT, error) {
 	var privada ed25519.PrivateKey
 	var publica ed25519.PublicKey
 
@@ -81,6 +83,7 @@ func NuevoEmisorJWT(pemClave string) (*EmisorJWT, error) {
 		kid:          jwk.Kid,
 		jwks:         ConjuntoJWKS{Keys: []ClavePublicaJWK{jwk}},
 		ahora:        time.Now,
+		audiencias:   slices.Clone(audiencias),
 	}, nil
 }
 
@@ -101,6 +104,7 @@ func (e *EmisorJWT) FirmarSesion(sujeto, correo, rol string, permisos []string) 
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    EmisorToken,
 			Subject:   sujeto,
+			Audience:  e.audiencias,
 			IssuedAt:  jwt.NewNumericDate(instante),
 			ExpiresAt: jwt.NewNumericDate(instante.Add(DuracionSesion)),
 		},
