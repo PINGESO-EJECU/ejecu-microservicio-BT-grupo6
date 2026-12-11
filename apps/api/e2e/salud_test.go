@@ -12,11 +12,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 )
@@ -40,13 +42,15 @@ func TestSaludDelServicio(t *testing.T) {
 
 	conexion := conectarBase(t, ctx, urlBaseDatos)
 	idUsuario := prepararSesiones(t, ctx, conexion)
+	t.Setenv("JWT_AUDIENCES", "stock, catalogo")
 	servicio, direccion, logs := levantarServicio(t, binario, urlBaseDatos)
 
 	var reporte strings.Builder
 	reporte.WriteString("# E2E: salud, sesiones, gestión de usuarios y logs del servicio\n\n")
 	anotar(&reporte, "GET /healthz con la base de datos arriba", pedir(t, direccion+"/healthz"))
 	anotar(&reporte, "GET /readyz con la base de datos arriba", pedir(t, direccion+"/readyz"))
-	probarSesiones(t, direccion, idUsuario, &reporte)
+	jwtSesion := probarSesiones(t, direccion, idUsuario, &reporte)
+	verificarAudienciasJWT(t, jwtSesion)
 	probarIdentidad(t, ctx, conexion, direccion, &reporte)
 	token := probarCorrelacion(t, direccion, &reporte)
 
@@ -63,6 +67,24 @@ func TestSaludDelServicio(t *testing.T) {
 	verificarLogs(t, logs.String(), token, &reporte)
 
 	compararConGolden(t, reporte.String())
+}
+
+func verificarAudienciasJWT(t *testing.T, token string) {
+	t.Helper()
+	// probarSesiones verifica la firma de este token con el JWKS del servicio.
+	var claims jwt.RegisteredClaims
+	if _, _, err := jwt.NewParser().ParseUnverified(token, &claims); err != nil {
+		t.Fatalf("leer los claims del JWT: %v", err)
+	}
+	if esperadas := []string{"stock", "catalogo"}; !slices.Equal(claims.Audience, esperadas) {
+		t.Fatalf("audiencias: se esperaba %v y llegó %v", esperadas, claims.Audience)
+	}
+	if err := jwt.NewValidator(jwt.WithAudience("stock")).Validate(&claims); err != nil {
+		t.Fatalf("la audiencia stock debe ser válida: %v", err)
+	}
+	if err := jwt.NewValidator(jwt.WithAudience("otro-servicio")).Validate(&claims); !errors.Is(err, jwt.ErrTokenInvalidAudience) {
+		t.Fatalf("se esperaba un error de audiencia para otro-servicio, llegó %v", err)
+	}
 }
 
 func levantarPostgres(t *testing.T, ctx context.Context) *postgres.PostgresContainer {

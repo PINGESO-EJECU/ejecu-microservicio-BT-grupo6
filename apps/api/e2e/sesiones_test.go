@@ -90,7 +90,7 @@ func crearCuenta(t *testing.T, ctx context.Context, conexion *pgx.Conn, correo, 
 	return id
 }
 
-func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.Builder) {
+func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.Builder) string {
 	t.Helper()
 
 	cookiesCliente, err := cookiejar.New(nil)
@@ -144,7 +144,9 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 	if err := json.Unmarshal(datosSesion, &cuenta); err != nil {
 		t.Fatal(err)
 	}
-	permisosOperador := []string{"roles:leer", "sesiones:leer", "usuarios:leer"}
+	permisosOperador := []string{
+		"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
+	}
 	if cuenta.ID != idUsuario || cuenta.Correo != correoSesionE2E || cuenta.Rol != "operador" || !slices.Equal(cuenta.Permisos, permisosOperador) {
 		t.Fatalf("la sesión no coincide con la cuenta en PostgreSQL: %+v", cuenta)
 	}
@@ -157,14 +159,15 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 		t.Fatalf("atributos de la cookie de sesión incorrectos: %s", sesion)
 	}
 
-	verificarJWTContraJWKS(t, sesion.Value, datosJWKS)
+	verificarJWTContraJWKS(t, sesion.Value, datosJWKS, permisosOperador)
 
 	pedir("Consulta con sesión activa", http.MethodGet, rutaSesionActual, "")
 	pedir("Cierre de sesión", http.MethodDelete, rutaSesiones, "")
 	pedir("Consulta después del cierre", http.MethodGet, rutaSesionActual, "")
+	return sesion.Value
 }
 
-func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte) {
+func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte, permisosEsperados []string) {
 	t.Helper()
 
 	var jwks struct {
@@ -200,5 +203,19 @@ func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte) {
 
 	if !ed25519.Verify(pub, []byte(partes[0]+"."+partes[1]), firma) {
 		t.Fatalf("la firma del JWT no verifica contra la clave pública Ed25519 publicada en /.well-known/jwks.json")
+	}
+
+	payload, err := base64.RawURLEncoding.DecodeString(partes[1])
+	if err != nil {
+		t.Fatalf("decodificar los datos del JWT: %v", err)
+	}
+	var claims struct {
+		Permisos []string `json:"permisos"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		t.Fatalf("leer los permisos del JWT: %v", err)
+	}
+	if !slices.Equal(claims.Permisos, permisosEsperados) {
+		t.Fatalf("permisos del JWT: se esperaba %v, llegó %v", permisosEsperados, claims.Permisos)
 	}
 }

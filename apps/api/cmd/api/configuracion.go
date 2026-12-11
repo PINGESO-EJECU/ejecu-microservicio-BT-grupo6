@@ -8,6 +8,7 @@ import (
 
 type Configuracion struct {
 	Puerto, Entorno, URLBaseDatos, URLFrontend, ZonaHoraria string
+	AudienciasJWT                                           []string
 }
 
 func leerConfiguracion() (Configuracion, error) {
@@ -17,6 +18,15 @@ func leerConfiguracion() (Configuracion, error) {
 	configuracion.URLBaseDatos = os.Getenv("DATABASE_URL")
 	configuracion.URLFrontend = os.Getenv("FRONTEND_URL")
 	configuracion.ZonaHoraria = os.Getenv("TZ")
+	if audiencias := strings.TrimSpace(os.Getenv("JWT_AUDIENCES")); audiencias != "" {
+		for _, valor := range strings.Split(audiencias, ",") {
+			audiencia := strings.TrimSpace(valor)
+			if audiencia == "" {
+				return Configuracion{}, fmt.Errorf("JWT_AUDIENCES contiene una audiencia vacía")
+			}
+			configuracion.AudienciasJWT = append(configuracion.AudienciasJWT, audiencia)
+		}
+	}
 
 	faltantes := variablesFaltantes(configuracion)
 	if len(faltantes) > 0 {

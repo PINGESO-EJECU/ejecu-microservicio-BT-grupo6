@@ -43,7 +43,7 @@ func ejecutarServidor() error {
 		return err
 	}
 
-	emisorJWT, err := auth.NuevoEmisorJWT(os.Getenv("JWT_PRIVATE_KEY"))
+	emisorJWT, err := auth.NuevoEmisorJWT(os.Getenv("JWT_PRIVATE_KEY"), configuracion.AudienciasJWT...)
 	if err != nil {
 		return err
 	}
