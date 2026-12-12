@@ -200,13 +200,13 @@ func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 
 	esperados := map[string][]string{
 		"administrador": {
-			"auditoria:leer", "roles:leer", "sesiones:leer",
+			"auditoria:leer", "catalogo:administrar", "catalogo:operar", "roles:leer", "sesiones:leer",
 			"stock:administrar", "stock:consultar", "stock:operar",
 			"usuarios:crear", "usuarios:editar", "usuarios:leer",
 		},
 		"auditor":  {"auditoria:leer", "roles:leer", "sesiones:leer", "stock:consultar", "usuarios:leer"},
 		"invitado": {"sesiones:leer"},
-		"operador": {"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer"},
+		"operador": {"catalogo:operar", "roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer"},
 	}
 	if len(permisos) != len(esperados) {
 		t.Fatalf("catálogo de roles inesperado: %v", permisos)

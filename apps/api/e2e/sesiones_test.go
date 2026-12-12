@@ -145,7 +145,7 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 		t.Fatal(err)
 	}
 	permisosOperador := []string{
-		"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
+		"catalogo:operar", "roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
 	}
 	if cuenta.ID != idUsuario || cuenta.Correo != correoSesionE2E || cuenta.Rol != "operador" || !slices.Equal(cuenta.Permisos, permisosOperador) {
 		t.Fatalf("la sesión no coincide con la cuenta en PostgreSQL: %+v", cuenta)
