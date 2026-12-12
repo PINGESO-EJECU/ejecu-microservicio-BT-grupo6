@@ -55,6 +55,25 @@ La CI ejecuta los jobs obligatorios `calidad`, `seguridad` e `imagen` en cada Pu
 
 La rama `main` está protegida exigiendo Pull Request, al menos una aprobación de otro integrante del grupo y los tres checks requeridos en verde antes del merge.
 
+## Publicación
+
+Cada push a `main` que pasa `calidad`, `seguridad` e `imagen` ejecuta el job `publicar`:
+
+- Sube a GHCR las mismas imágenes que escaneó el job `imagen`, sin reconstruirlas:
+  `ghcr.io/pingeso-ejecu/base-tecnica-migrate:<sha>` y `ghcr.io/pingeso-ejecu/base-tecnica-api:<sha>`,
+  con el SHA corto del commit. Arrancan en ese orden: `migrate` y después `api`.
+- Las firma con Cosign sin llave (identidad OIDC del workflow) y les adjunta el SBOM CycloneDX
+  generado con Trivy como atestación.
+- Crea la release `sha-<sha>` con `openapi.yaml`, los dos SBOM y las notas de cambios.
+
+Para verificar una imagen antes de usarla (el comando exacto, con el digest, está en cada release):
+
+```bash
+cosign verify ghcr.io/pingeso-ejecu/base-tecnica-api@sha256:<digest> \
+  --certificate-identity https://github.com/PINGESO-EJECU/ejecu-microservicio-BT-grupo6/.github/workflows/ci.yaml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Estado de Hitos
 
 - **Completado (Hito 0 y avances Hito 1):**

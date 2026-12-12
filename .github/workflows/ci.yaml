@@ -103,10 +103,17 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build --pull -f apps/api/Dockerfile --build-arg VERSION=${GITHUB_SHA::7} -t api:ci .
+      # Las etiquetas OCI vinculan el paquete de GHCR con este repo y con el commit publicado.
+      - run: |
+          docker build --pull -f apps/api/Dockerfile --build-arg VERSION=${GITHUB_SHA::7} \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} -t api:ci .
       - run: docker build --pull -f apps/web/Dockerfile -t web:ci .
       - name: Construir imagen de migraciones
-        run: docker build --pull -f apps/api/Dockerfile.migrate -t migrate:ci .
+        run: |
+          docker build --pull -f apps/api/Dockerfile.migrate \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} -t migrate:ci .
 
       - name: Generar SARIF imagen api
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -181,3 +188,112 @@ jobs:
           exit-code: "1"
 
       - run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock goodwithtech/dockle:${DOCKLE_VERSION} --exit-code 1 --exit-level warn api:ci
+
+      # En main, las imágenes que pasaron los escaneos se guardan para publicarlas tal cual.
+      - name: Guardar imágenes verificadas
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save api:ci migrate:ci | gzip > imagenes.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: imagenes
+          path: imagenes.tar.gz
+          retention-days: 1
+
+  # Publica en GHCR las imágenes api y migrate que pasaron el pipeline, sin reconstruirlas:
+  # etiqueta con el SHA corto, firma con Cosign (sin llave, con la identidad OIDC del
+  # workflow), adjunta el SBOM CycloneDX de Trivy y crea la release con contrato y notas.
+  publicar:
+    needs: [imagen]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency: { group: publicar, cancel-in-progress: false }
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    env:
+      COSIGN_VERSION: v3.1.6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: imagenes }
+      - name: Publicar imágenes en GHCR
+        id: imagenes
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker load -i imagenes.tar.gz
+          corto=${GITHUB_SHA::7}
+          base=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/base-tecnica
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for img in api migrate; do
+            docker tag "$img:ci" "$base-$img:$corto"
+            docker push "$base-$img:$corto"
+            digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$base-$img:$corto" | grep "^$base-$img@")
+            echo "$img=$digest" >> "$GITHUB_OUTPUT"
+            echo "${img}_tag=$base-$img:$corto" >> "$GITHUB_OUTPUT"
+          done
+          echo "corto=$corto" >> "$GITHUB_OUTPUT"
+      - name: SBOM CycloneDX imagen api
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.imagenes.outputs.api_tag }}
+          format: cyclonedx
+          output: sbom-api.cdx.json
+      - name: SBOM CycloneDX imagen de migraciones
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.imagenes.outputs.migrate_tag }}
+          format: cyclonedx
+          output: sbom-migrate.cdx.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with: { cosign-release: "${{ env.COSIGN_VERSION }}" }
+      - name: Firmar imágenes y adjuntar el SBOM
+        env:
+          API: ${{ steps.imagenes.outputs.api }}
+          MIGRATE: ${{ steps.imagenes.outputs.migrate }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$API"
+          cosign attest --yes --type cyclonedx --predicate sbom-api.cdx.json "$API"
+          cosign sign --yes "$MIGRATE"
+          cosign attest --yes --type cyclonedx --predicate sbom-migrate.cdx.json "$MIGRATE"
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API: ${{ steps.imagenes.outputs.api }}
+          MIGRATE: ${{ steps.imagenes.outputs.migrate }}
+          CORTO: ${{ steps.imagenes.outputs.corto }}
+          IDENTIDAD: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/ci.yaml@${{ github.ref }}
+        run: |
+          set -euo pipefail
+          cat > notas.md <<NOTAS
+          ## Imágenes
+
+          Publicadas desde el commit \`$GITHUB_SHA\` después de pasar calidad, seguridad e imagen.
+          Arrancan en este orden: \`migrate\` y después \`api\`.
+
+          - \`$MIGRATE\`
+          - \`$API\`
+
+          Verificar la firma:
+
+          \`\`\`sh
+          cosign verify "$API" \\
+            --certificate-identity "$IDENTIDAD" \\
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          \`\`\`
+
+          ## Archivos
+
+          - \`openapi.yaml\`: contrato de esta versión.
+          - \`sbom-api.cdx.json\` y \`sbom-migrate.cdx.json\`: SBOM CycloneDX generado con Trivy ${TRIVY_VERSION}.
+
+          NOTAS
+          gh release create "sha-$CORTO" --target "$GITHUB_SHA" --title "Base técnica $CORTO" \
+            --notes-file notas.md --generate-notes \
+            contracts/openapi.yaml sbom-api.cdx.json sbom-migrate.cdx.json

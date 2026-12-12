@@ -42,6 +42,13 @@ que el DAS quedó desactualizado y que hay que subir las versiones.
 
 - Corrige el hallazgo de severidad alta GHSA-587h-7wmj-h5pm detectado por `pnpm audit`.
 
+## Cosign v3.1.4 → v3.1.6
+
+- Dónde: `COSIGN_VERSION` del job `publicar` en `.github/workflows/ci.yaml`.
+- Motivo: la v3.1.6 corrige los avisos GHSA-2x42-5f92-cm4x, GHSA-vv3j-mww7-7h5p,
+  GHSA-m887-h3mp-ww97 y GHSA-8984-84r5-8mvx, que afectan a la v3.1.4 fijada en el DAS.
+- Se instala con `sigstore/cosign-installer` v4.1.4, fijado por SHA.
+
 # Otras diferencias con el DAS
 
 ## Imagen de `migrate`: alpine 3.23.7 → distroless `static-debian13:nonroot`
