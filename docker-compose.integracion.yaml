@@ -1,0 +1,16 @@
+# Expone Identidad a los servicios de otros grupos que corren en la misma máquina.
+# La red se crea una vez y cada grupo conecta su backend a ella como red externa:
+#   docker network create pingeso-integracion
+#   docker compose -f docker-compose.yaml -f docker-compose.integracion.yaml --profile dev up -d --build
+# Desde esa red, Identidad responde en http://identidad:8080 (JWKS en /.well-known/jwks.json).
+services:
+  backend:
+    networks:
+      default: {}
+      integracion:
+        aliases: [identidad]
+
+networks:
+  integracion:
+    name: pingeso-integracion
+    external: true
