@@ -4,7 +4,7 @@ Microservicio central de identidad, autenticación (JWT `EdDSA` + JWKS), roles y
 
 ## Requisitos
 
-Go 1.26.11, Node 22.22.0, pnpm 10.13.1, Docker iniciado y Gitleaks 8.30.1. Las versiones se fijan exactamente; los parches de seguridad respecto al DAS original quedan registrados en los commits de actualización de dependencias.
+Go 1.26.12, Node 22.22.0, pnpm 10.13.1, Docker iniciado y Gitleaks 8.30.1. Las versiones se fijan exactamente; los parches de seguridad respecto al DAS original quedan registrados en los commits de actualización de dependencias.
 
 ## Preparación
 

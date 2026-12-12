@@ -3,6 +3,11 @@
 Versiones que cambiamos respecto de las que fija el DAS, y al final, otras diferencias con el DAS. Ayudantes indicaron en la reunión del 13 de noviembre
 que el DAS quedó desactualizado y que hay que subir las versiones.
 
+## Go: 1.26.11 → 1.26.12
+
+- Corrige los hallazgos de `govulncheck` en `net/http` y `mime/multipart` tras el merge del PR #35 (GO-2026-7052, GO-2026-7039 y GO-2026-7037).
+- Imagen de compilación: `golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef`. Esta versión de Go se publica con Alpine 3.24.
+
 ## Go: 1.26.5 → 1.26.11
 
 - Dónde: `toolchain` en `apps/api/go.mod` y la imagen `golang` de `apps/api/Dockerfile`.
