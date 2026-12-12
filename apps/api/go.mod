@@ -2,7 +2,7 @@ module base-tecnica-grupo6
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.34.1
