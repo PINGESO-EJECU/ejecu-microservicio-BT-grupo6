@@ -1,19 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest"
 import { setupServer } from "msw/node"
-import { manejadores } from "../../mocks/manejadores"
-import { App } from "../../app"
+import { manejadores, reiniciarDatosSimulados } from "./mocks/manejadores"
+import { App } from "./app"
 
 const servidor = setupServer(...manejadores)
 
 beforeAll(() => servidor.listen())
 afterEach(() => {
   servidor.resetHandlers()
+  reiniciarDatosSimulados()
   cleanup()
 })
 afterAll(() => servidor.close())
 
-describe("Flujo de inicio y cierre de sesión", () => {
+describe("App de desarrollo: inicio y cierre de sesión", () => {
   test("permite iniciar y cerrar sesión con credenciales válidas", async () => {
     render(<App />)
 

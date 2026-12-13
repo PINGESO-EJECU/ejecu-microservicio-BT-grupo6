@@ -1,30 +1,37 @@
 import { useEffect, useState } from "react"
-import { Alerta, Boton, Insignia } from "./components/ui"
+import { Alerta } from "./components/ui"
+import { InicioSesion } from "./componentes/inicio-sesion/inicio-sesion"
+import { SesionActual } from "./componentes/sesion-actual/sesion-actual"
 import {
-  cerrarSesion,
   consultarSesionActual,
   type Sesion,
-} from "./features/sesion/sesion.api"
-import { FormularioLogin } from "./features/sesion/formulario-login"
+} from "./componentes/sesion-actual/sesion-actual.api"
 import { AppShell } from "./features/shell/app-shell"
+
+// La app de desarrollo se sirve junto a Identidad: el spa-server reenvía /api al backend.
+const BASE_IDENTIDAD = ""
 
 export function App() {
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [verificando, setVerificando] = useState(true)
 
   useEffect(() => {
-    void consultarSesionActual()
+    void consultarSesionActual(BASE_IDENTIDAD)
       .then((datos) => setSesion(datos))
+      .catch(() => setSesion(null))
       .finally(() => setVerificando(false))
   }, [])
 
-  async function manejarCierreSesion() {
-    await cerrarSesion()
-    setSesion(null)
-  }
-
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div
+      className="base-tecnica-ui"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        backgroundColor: "var(--color-fondo)",
+      }}
+    >
       <header
         style={{
           backgroundColor: "var(--color-superficie)",
@@ -39,15 +46,11 @@ export function App() {
       >
         <h1 style={{ margin: 0, fontSize: "1.25rem" }}>Base técnica · Grupo 6</h1>
         {sesion && (
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-            <span>
-              <strong>{sesion.correo}</strong>
-            </span>
-            <Insignia>{sesion.rol}</Insignia>
-            <Boton variante="secundario" type="button" onClick={manejarCierreSesion}>
-              Cerrar sesión
-            </Boton>
-          </div>
+          <SesionActual
+            key={sesion.id}
+            baseUrl={BASE_IDENTIDAD}
+            alCerrarSesion={() => setSesion(null)}
+          />
         )}
       </header>
 
@@ -56,10 +59,12 @@ export function App() {
           <Alerta variante="info">Verificando sesión...</Alerta>
         </main>
       ) : sesion ? (
-        <AppShell sesion={sesion} />
+        <AppShell sesion={sesion} baseIdentidad={BASE_IDENTIDAD} />
       ) : (
         <main style={{ flex: 1, padding: "2rem" }}>
-          <FormularioLogin alIniciarSesion={setSesion} />
+          <div style={{ maxWidth: "400px", margin: "2rem auto" }}>
+            <InicioSesion baseUrl={BASE_IDENTIDAD} alIniciarSesion={setSesion} />
+          </div>
         </main>
       )}
     </div>

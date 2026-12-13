@@ -1,6 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "./styles/tema.css"
+import "./components/ui/ui.css"
 import { App } from "./app"
 
 async function iniciarApp() {

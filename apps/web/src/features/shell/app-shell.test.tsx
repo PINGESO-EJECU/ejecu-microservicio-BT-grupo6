@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, test } from "vitest"
-import type { Sesion } from "../sesion/sesion.api"
+import type { Sesion } from "../../componentes/sesion-actual/sesion-actual.api"
 import { AppShell } from "./app-shell"
 
 afterEach(() => {

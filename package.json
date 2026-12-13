@@ -14,7 +14,7 @@
     "test:e2e:api": "sh apps/api/e2e/correr.sh",
     "typecheck": "pnpm --filter ./apps/web typecheck",
     "test": "pnpm --filter ./apps/web test",
-    "build": "pnpm --filter ./apps/web build",
+    "build": "pnpm --filter ./apps/web build && pnpm --filter ./apps/web build:paquete",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:api && pnpm build"
   },
   "devDependencies": {

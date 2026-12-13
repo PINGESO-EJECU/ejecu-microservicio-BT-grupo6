@@ -262,6 +262,35 @@ jobs:
           cosign attest --yes --type cyclonedx --predicate sbom-api.cdx.json "$API"
           cosign sign --yes "$MIGRATE"
           cosign attest --yes --type cyclonedx --predicate sbom-migrate.cdx.json "$MIGRATE"
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Publicar @pingeso-ejecu/base-tecnica-ui en GitHub Packages
+        working-directory: apps/web
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CORTO: ${{ steps.imagenes.outputs.corto }}
+        run: |
+          set -euo pipefail
+          nombre=$(node -p 'require("./package.json").name')
+          version=$(node -p 'require("./package.json").version')
+          # pnpm y npm expanden ${NODE_AUTH_TOKEN} al leer el .npmrc; el token no queda escrito.
+          # shellcheck disable=SC2016
+          printf '%s\n' '@pingeso-ejecu:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+          # Una versión publicada no se reemplaza: para publicar otra se sube "version".
+          if npm view "$nombre@$version" version > /dev/null 2>&1; then
+            echo "$nombre@$version ya está publicado; no se publica de nuevo."
+            exit 0
+          fi
+          pnpm build:paquete
+          # El paquete lleva el contrato que consume y declara de qué release viene.
+          cp ../../contracts/openapi.yaml openapi.yaml
+          npm pkg set contratoApi.servicio=base-tecnica contratoApi.archivo=openapi.yaml \
+            contratoApi.release="sha-$CORTO" contratoApi.commit="$GITHUB_SHA"
+          pnpm publish --no-git-checks
+          echo "- \`$nombre@$version\` en GitHub Packages, con el contrato de esta release." > ../../paquete.md
       - name: Crear release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -294,6 +323,9 @@ jobs:
           - \`sbom-api.cdx.json\` y \`sbom-migrate.cdx.json\`: SBOM CycloneDX generado con Trivy ${TRIVY_VERSION}.
 
           NOTAS
+          if [ -f paquete.md ]; then
+            { echo "## Microcomponentes"; echo; cat paquete.md; echo; } >> notas.md
+          fi
           gh release create "sha-$CORTO" --target "$GITHUB_SHA" --title "Base técnica $CORTO" \
             --notes-file notas.md --generate-notes \
             contracts/openapi.yaml sbom-api.cdx.json sbom-migrate.cdx.json
