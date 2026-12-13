@@ -64,9 +64,10 @@ export const MODULOS_CURSO: DefinicionModulo[] = [
   },
   {
     id: "iva",
-    nombre: "IVA",
-    grupo: "Grupo 7 · IVA",
-    descripcion: "Paquete del Grupo 7. Su repositorio aún no está en la organización.",
+    nombre: "IVA y exportación",
+    grupo: "Grupo 7 · IVA y exportación",
+    descripcion:
+      "IVA y exportación de las ventas registradas. Su repositorio aún no está en la organización.",
   },
   {
     id: "stock",
