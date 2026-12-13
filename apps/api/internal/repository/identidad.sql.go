@@ -81,7 +81,7 @@ func (q *Queries) BuscarRolPorNombre(ctx context.Context, nombre string) (pgtype
 }
 
 const buscarUsuarioParaLogin = `-- name: BuscarUsuarioParaLogin :one
-SELECT u.id, u.correo, u.clave_hash, u.activo, u.rol_id, r.nombre AS rol
+SELECT u.id, u.correo, u.nombre, u.clave_hash, u.activo, u.rol_id, r.nombre AS rol
 FROM usuarios AS u
 JOIN roles AS r ON r.id = u.rol_id
 WHERE lower(u.correo) = lower($1::text)
@@ -90,6 +90,7 @@ WHERE lower(u.correo) = lower($1::text)
 type BuscarUsuarioParaLoginRow struct {
 	ID        pgtype.UUID
 	Correo    string
+	Nombre    string
 	ClaveHash string
 	Activo    bool
 	RolID     pgtype.UUID
@@ -102,6 +103,7 @@ func (q *Queries) BuscarUsuarioParaLogin(ctx context.Context, correo string) (Bu
 	err := row.Scan(
 		&i.ID,
 		&i.Correo,
+		&i.Nombre,
 		&i.ClaveHash,
 		&i.Activo,
 		&i.RolID,

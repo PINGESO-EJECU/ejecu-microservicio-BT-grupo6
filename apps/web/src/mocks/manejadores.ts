@@ -12,6 +12,7 @@ type CambiosUsuario = components["schemas"]["EntradaActualizarUsuarioBody"]
 const sesionDemo: Sesion = {
   id: "11111111-1111-1111-1111-111111111111",
   correo: "operador@base-tecnica.test",
+  nombre: "Operador Demo",
   rol: "operador",
   permisos: [
     "roles:leer",

@@ -29,6 +29,7 @@ var (
 
 type ClaimsSesion struct {
 	Correo   string   `json:"correo"`
+	Nombre   string   `json:"nombre"`
 	Rol      string   `json:"rol"`
 	Permisos []string `json:"permisos"`
 	jwt.RegisteredClaims
@@ -91,19 +92,30 @@ func (e *EmisorJWT) JWKS() ConjuntoJWKS {
 	return e.jwks
 }
 
-func (e *EmisorJWT) FirmarSesion(sujeto, correo, rol string, permisos []string) (string, error) {
+// DatosSesion son los datos del usuario que viajan en el token.
+type DatosSesion struct {
+	Sujeto   string
+	Correo   string
+	Nombre   string
+	Rol      string
+	Permisos []string
+}
+
+func (e *EmisorJWT) FirmarSesion(datos DatosSesion) (string, error) {
+	permisos := datos.Permisos
 	if permisos == nil {
 		permisos = []string{}
 	}
 
 	instante := e.ahora().UTC()
 	claims := ClaimsSesion{
-		Correo:   correo,
-		Rol:      rol,
+		Correo:   datos.Correo,
+		Nombre:   datos.Nombre,
+		Rol:      datos.Rol,
 		Permisos: permisos,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    EmisorToken,
-			Subject:   sujeto,
+			Subject:   datos.Sujeto,
 			Audience:  e.audiencias,
 			IssuedAt:  jwt.NewNumericDate(instante),
 			ExpiresAt: jwt.NewNumericDate(instante.Add(DuracionSesion)),

@@ -26,6 +26,7 @@ type EntradaSesionActual struct {
 type Sesion struct {
 	ID       string   `json:"id" format:"uuid"`
 	Correo   string   `json:"correo" format:"email"`
+	Nombre   string   `json:"nombre" doc:"Nombre para mostrar del usuario"`
 	Rol      string   `json:"rol"`
 	Permisos []string `json:"permisos" nullable:"false"`
 }
@@ -95,6 +96,7 @@ func (m *manejadorSesiones) iniciarSesion(ctx context.Context, entrada *EntradaI
 		Body: Sesion{
 			ID:       sesion.ID,
 			Correo:   sesion.Correo,
+			Nombre:   sesion.Nombre,
 			Rol:      sesion.Rol,
 			Permisos: sesion.Permisos,
 		},
@@ -111,6 +113,7 @@ func (m *manejadorSesiones) consultarSesionActual(_ context.Context, entrada *En
 		Body: Sesion{
 			ID:       claims.Subject,
 			Correo:   claims.Correo,
+			Nombre:   claims.Nombre,
 			Rol:      claims.Rol,
 			Permisos: claims.Permisos,
 		},

@@ -1,5 +1,5 @@
 -- name: BuscarUsuarioParaLogin :one
-SELECT u.id, u.correo, u.clave_hash, u.activo, u.rol_id, r.nombre AS rol
+SELECT u.id, u.correo, u.nombre, u.clave_hash, u.activo, u.rol_id, r.nombre AS rol
 FROM usuarios AS u
 JOIN roles AS r ON r.id = u.rol_id
 WHERE lower(u.correo) = lower(sqlc.arg(correo)::text);
