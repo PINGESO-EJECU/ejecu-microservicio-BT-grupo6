@@ -10,7 +10,7 @@ interface PropiedadesAppShell {
   baseIdentidad?: string
 }
 
-export function AppShell({ sesion, baseIdentidad = "" }: PropiedadesAppShell) {
+export function AppShell({ sesion, baseIdentidad = "" }: Readonly<PropiedadesAppShell>) {
   const [moduloActivoId, setModuloActivoId] = useState<string>(MODULOS_CURSO[0].id)
 
   const moduloActivo =

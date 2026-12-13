@@ -3,7 +3,9 @@ import type { components } from "../../tipos-api"
 export type Sesion = components["schemas"]["Sesion"]
 
 function url(baseUrl: string, ruta: string) {
-  return `${baseUrl.replace(/\/+$/, "")}${ruta}`
+  // Sin regex para quitar la barra final: evita el backtracking.
+  const base = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl
+  return `${base}${ruta}`
 }
 
 /** Devuelve la sesión de la cookie `sesion`, o null si no hay una vigente (401). */

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type SubmitEvent } from "react"
 import {
   Alerta,
   Boton,
@@ -22,14 +22,17 @@ export interface PropiedadesGestionUsuarios {
 const formularioVacio = { nombre: "", correo: "", clave: "", rol: "" }
 
 /** Lista de usuarios con alta, cambio de rol y activación. Requiere `usuarios:leer`. */
-export function GestionUsuarios({ baseUrl, permisos }: PropiedadesGestionUsuarios) {
+export function GestionUsuarios({
+  baseUrl,
+  permisos,
+}: Readonly<PropiedadesGestionUsuarios>) {
   const { usuarios, roles, cargando, guardando, error, crear, actualizar } =
     useGestionUsuarios(baseUrl)
   const [formulario, setFormulario] = useState(formularioVacio)
   const puedeCrear = permisos.includes("usuarios:crear")
   const puedeEditar = permisos.includes("usuarios:editar")
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  async function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault()
     const rol = formulario.rol || roles[0]
     if (rol && (await crear({ ...formulario, rol }))) {

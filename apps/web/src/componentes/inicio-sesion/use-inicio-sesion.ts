@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type SubmitEvent } from "react"
 import { iniciarSesion, type Sesion } from "./inicio-sesion.api"
 
 export function useInicioSesion(
@@ -11,7 +11,7 @@ export function useInicioSesion(
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
+  async function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault()
     setError(null)
     setCargando(true)

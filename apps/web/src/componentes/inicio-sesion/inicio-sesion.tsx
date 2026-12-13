@@ -9,7 +9,10 @@ export interface PropiedadesInicioSesion {
   alIniciarSesion?: (sesion: Sesion) => void
 }
 
-export function InicioSesion({ baseUrl, alIniciarSesion }: PropiedadesInicioSesion) {
+export function InicioSesion({
+  baseUrl,
+  alIniciarSesion,
+}: Readonly<PropiedadesInicioSesion>) {
   const { correo, setCorreo, clave, setClave, error, cargando, enviar } = useInicioSesion(
     baseUrl,
     alIniciarSesion,

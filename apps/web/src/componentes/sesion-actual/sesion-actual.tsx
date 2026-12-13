@@ -18,7 +18,7 @@ export function SesionActual({
   baseUrl,
   mostrarPermisos = false,
   alCerrarSesion,
-}: PropiedadesSesionActual) {
+}: Readonly<PropiedadesSesionActual>) {
   const { sesion, cargando, error, cerrar } = useSesionActual(baseUrl, alCerrarSesion)
 
   let contenido

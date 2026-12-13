@@ -22,6 +22,25 @@ export function App() {
       .finally(() => setVerificando(false))
   }, [])
 
+  let contenido
+  if (verificando) {
+    contenido = (
+      <main style={{ flex: 1, padding: "2rem" }}>
+        <Alerta variante="info">Verificando sesión...</Alerta>
+      </main>
+    )
+  } else if (sesion) {
+    contenido = <AppShell sesion={sesion} baseIdentidad={BASE_IDENTIDAD} />
+  } else {
+    contenido = (
+      <main style={{ flex: 1, padding: "2rem" }}>
+        <div style={{ maxWidth: "400px", margin: "2rem auto" }}>
+          <InicioSesion baseUrl={BASE_IDENTIDAD} alIniciarSesion={setSesion} />
+        </div>
+      </main>
+    )
+  }
+
   return (
     <div
       className="base-tecnica-ui"
@@ -54,19 +73,7 @@ export function App() {
         )}
       </header>
 
-      {verificando ? (
-        <main style={{ flex: 1, padding: "2rem" }}>
-          <Alerta variante="info">Verificando sesión...</Alerta>
-        </main>
-      ) : sesion ? (
-        <AppShell sesion={sesion} baseIdentidad={BASE_IDENTIDAD} />
-      ) : (
-        <main style={{ flex: 1, padding: "2rem" }}>
-          <div style={{ maxWidth: "400px", margin: "2rem auto" }}>
-            <InicioSesion baseUrl={BASE_IDENTIDAD} alIniciarSesion={setSesion} />
-          </div>
-        </main>
-      )}
+      {contenido}
     </div>
   )
 }

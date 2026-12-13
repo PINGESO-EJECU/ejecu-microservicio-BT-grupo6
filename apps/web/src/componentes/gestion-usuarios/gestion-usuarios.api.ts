@@ -13,7 +13,9 @@ const mensajes: Record<number, string> = {
 }
 
 function url(baseUrl: string, ruta: string) {
-  return `${baseUrl.replace(/\/+$/, "")}${ruta}`
+  // Sin regex para quitar la barra final: evita el backtracking.
+  const base = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl
+  return `${base}${ruta}`
 }
 
 async function leer<T>(respuesta: Response, porDefecto: string): Promise<T> {
