@@ -41,6 +41,7 @@ La guía para mostrar el Hito 2 (CRUD contra PostgreSQL, casos de fallo, logs y 
 - **Emisión y firma:** Este servicio actúa como proveedor de identidad y emite tokens JWT firmados con `EdDSA` (`Ed25519`) en la cookie `sesion` (`HttpOnly`, `Secure`, `SameSite=Lax`).
 - **Distribución de claves:** Los microservicios consumidores validan los tokens apuntando su variable `AUTH_JWKS_URL` a `GET /.well-known/jwks.json`. El detalle del esquema de _claims_ y reglas de validación está documentado en `docs/contrato-jwt-jwks.md`.
 - **Contratos externos:** Los contratos OpenAPI publicados por los demás grupos de Ejecución se almacenarán sin modificar en `contracts/externos/<servicio>.yaml` para generar sus clientes tipados con `oapi-codegen` y `openapi-typescript`.
+- **Registro de servicios:** El contrato, la audiencia, los permisos y el estado de la integración de cada grupo están en [`docs/registro-servicios.md`](docs/registro-servicios.md).
 
 ## Microcomponentes (`@pingeso-ejecu/base-tecnica-ui`)
 
