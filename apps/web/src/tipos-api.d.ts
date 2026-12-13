@@ -260,6 +260,8 @@ export interface components {
             correo: string;
             /** Format: uuid */
             id: string;
+            /** @description Nombre para mostrar del usuario */
+            nombre: string;
             permisos: string[];
             rol: string;
         };

@@ -32,7 +32,7 @@ Con el perfil `dev`, el servicio `seed` se ejecuta después de `migrate` y carga
 
 El E2E levanta un contenedor PostgreSQL real mediante Testcontainers (o `TEST_DATABASE_URL`), inicia el binario real compilado con `-cover` y compara el reporte determinista contra `apps/api/e2e/testdata/salud.golden.md`. La cobertura de Go se exporta a `coverage.out` y la del frontend se obtiene desde Vitest (`apps/web/coverage/lcov.info`).
 
-`pnpm codegen` genera `contracts/openapi.yaml` y `apps/web/src/tipos-api.d.ts`; ambos archivos se commitean. El backend sigue la arquitectura estricta `Handler → Service → Store` y repositorios SQL generados por `sqlc` en `apps/api/internal/repository/`. Las sesiones y la gestión de usuarios (`/api/usuarios`, `/api/roles`) trabajan contra PostgreSQL; cada operación de usuarios declara en el contrato el permiso que exige y deja su registro en la tabla `auditoria`. Los endpoints `/healthz` y `/readyz` exponen el estado del proceso y la conectividad con PostgreSQL sin requerir autenticación. Cada petición deja un log JSON con `request_id`, `metodo`, `ruta`, `estado` y `duracion_ms`; el id llega o se devuelve en la cabecera `X-Request-Id`.
+`pnpm codegen` genera `contracts/openapi.yaml` y `apps/web/src/tipos-api.d.ts`; ambos archivos se commitean. El contrato tiene su propia versión semántica (`VersionContrato` en `apps/api/internal/api/contrato.go`, que sale en `info.version`): mayor para cambios incompatibles, menor para operaciones, campos o claims nuevos y parche para descripciones. La CI falla si el contrato cambia respecto de `main` sin subirla. El backend sigue la arquitectura estricta `Handler → Service → Store` y repositorios SQL generados por `sqlc` en `apps/api/internal/repository/`. Las sesiones y la gestión de usuarios (`/api/usuarios`, `/api/roles`) trabajan contra PostgreSQL; cada operación de usuarios declara en el contrato el permiso que exige y deja su registro en la tabla `auditoria`. Los endpoints `/healthz` y `/readyz` exponen el estado del proceso y la conectividad con PostgreSQL sin requerir autenticación. Cada petición deja un log JSON con `request_id`, `metodo`, `ruta`, `estado` y `duracion_ms`; el id llega o se devuelve en la cabecera `X-Request-Id`.
 
 La guía para mostrar el Hito 2 (CRUD contra PostgreSQL, casos de fallo, logs y auditoría) está en [`docs/demo-hito-2.md`](docs/demo-hito-2.md).
 
@@ -76,7 +76,7 @@ import { GestionUsuarios, InicioSesion, SesionActual, type Sesion } from "@pinge
 
 - **Estilos:** todo queda bajo la clase `.base-tecnica-ui`, así no choca con los de la app. Las variables (`--color-primario`, etc.) se pueden sobrescribir en esa clase.
 - **Tipos:** incluidos en el paquete; requieren `"moduleResolution": "bundler"` (el `tsconfig` del DAS).
-- **Contrato:** cada versión trae el `openapi.yaml` que consume y lo declara en `contratoApi` de su `package.json` (release `sha-<commit>` y commit).
+- **Contrato:** cada versión trae el `openapi.yaml` que consume y lo declara en `contratoApi` de su `package.json` (versión del contrato, release `sha-<commit>` y commit).
 - **Versiones:** el job `publicar` publica la `version` de `apps/web/package.json` si todavía no existe. Para publicar cambios se sube esa versión en el mismo PR (semver: mayor si cambian las props).
 - **Desarrollo:** `pnpm --filter ./apps/web dev` monta los microcomponentes con mocks MSW (`operador@base-tecnica.test` / `demo`, solo del mock). `pnpm --filter ./apps/web build:paquete` deja el paquete en `apps/web/paquete/`.
 

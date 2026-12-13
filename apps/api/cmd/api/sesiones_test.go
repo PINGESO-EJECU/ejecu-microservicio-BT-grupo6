@@ -59,13 +59,13 @@ func TestEmisorJWTConClavePEM(t *testing.T) {
 		t.Fatalf("error cargando clave PEM Ed25519 válida: %v", err)
 	}
 
-	token, err := emisor.FirmarSesion("id-1", "a@b.cl", "operador", nil)
+	token, err := emisor.FirmarSesion(auth.DatosSesion{Sujeto: "id-1", Correo: "a@b.cl", Nombre: "Ana", Rol: "operador"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	claims, err := emisor.VerificarSesion(token)
-	if err != nil || claims.Subject != "id-1" {
+	if err != nil || claims.Subject != "id-1" || claims.Nombre != "Ana" {
 		t.Fatalf("falló la verificación del token EdDSA: %v", err)
 	}
 

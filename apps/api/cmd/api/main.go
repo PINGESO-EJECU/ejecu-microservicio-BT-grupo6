@@ -92,7 +92,8 @@ type servicios struct {
 }
 
 func crearAPI(rutas *http.ServeMux, entorno string, s servicios, emisor *auth.EmisorJWT) huma.API {
-	opcionesHuma := huma.DefaultConfig("Base técnica · Grupo 6", version)
+	// El contrato tiene su propia versión; la del binario (version) va en los logs.
+	opcionesHuma := huma.DefaultConfig("Base técnica · Grupo 6", api.VersionContrato)
 	opcionesHuma.OpenAPIPath = "/api/openapi"
 	opcionesHuma.DocsPath = "/api/docs"
 	// Sin el campo "$schema" en las respuestas

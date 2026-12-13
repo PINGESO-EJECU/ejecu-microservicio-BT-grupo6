@@ -36,6 +36,12 @@ jobs:
           fi
           # contracts/oasdiff-ignore.txt lista los cambios incompatibles aceptados y su motivo.
           go run github.com/oasdiff/oasdiff@${OASDIFF_VERSION} breaking /tmp/base.yaml contracts/openapi.yaml --fail-on ERR --err-ignore contracts/oasdiff-ignore.txt
+          # Los grupos copian el contrato por su versión: si cambia, info.version también.
+          version_de() { awk '/^info:/ { en_info = 1; next } en_info && /^  version:/ { print $2; exit }' "$1"; }
+          if ! cmp -s /tmp/base.yaml contracts/openapi.yaml && [ "$(version_de /tmp/base.yaml)" = "$(version_de contracts/openapi.yaml)" ]; then
+            echo "::error file=apps/api/internal/api/contrato.go::El contrato cambió respecto de main: subir VersionContrato (hoy $(version_de contracts/openapi.yaml))."
+            exit 1
+          fi
       - run: pnpm test:e2e:api
       - uses: SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0
         env:
@@ -287,10 +293,11 @@ jobs:
           pnpm build:paquete
           # El paquete lleva el contrato que consume y declara de qué release viene.
           cp ../../contracts/openapi.yaml openapi.yaml
-          npm pkg set contratoApi.servicio=base-tecnica contratoApi.archivo=openapi.yaml \
-            contratoApi.release="sha-$CORTO" contratoApi.commit="$GITHUB_SHA"
+          contrato=$(awk '/^info:/ { en_info = 1; next } en_info && /^  version:/ { print $2; exit }' openapi.yaml)
+          npm pkg set contratoApi.servicio=base-tecnica contratoApi.version="$contrato" \
+            contratoApi.archivo=openapi.yaml contratoApi.release="sha-$CORTO" contratoApi.commit="$GITHUB_SHA"
           pnpm publish --no-git-checks
-          echo "- \`$nombre@$version\` en GitHub Packages, con el contrato de esta release." > ../../paquete.md
+          echo "- \`$nombre@$version\` en GitHub Packages, con el contrato $contrato de esta release." > ../../paquete.md
       - name: Crear release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

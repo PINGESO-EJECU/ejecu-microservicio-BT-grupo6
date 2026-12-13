@@ -26,7 +26,8 @@ describe("App de desarrollo: inicio y cierre de sesión", () => {
     const botonIngresar = screen.getByRole("button", { name: /ingresar/i })
     fireEvent.click(botonIngresar)
 
-    expect(await screen.findByText(/operador@base-tecnica.test/i)).toBeTruthy()
+    expect(await screen.findByText("Operador Demo")).toBeTruthy()
+    expect(screen.getByTitle("operador@base-tecnica.test")).toBeTruthy()
     expect(screen.getByText(/sesiones:leer/i)).toBeTruthy()
 
     const botonSalir = screen.getByRole("button", { name: /cerrar sesión/i })

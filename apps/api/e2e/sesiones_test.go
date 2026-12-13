@@ -138,6 +138,7 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 	var cuenta struct {
 		ID       string   `json:"id"`
 		Correo   string   `json:"correo"`
+		Nombre   string   `json:"nombre"`
 		Rol      string   `json:"rol"`
 		Permisos []string `json:"permisos"`
 	}
@@ -148,7 +149,7 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 		"catalogo:operar", "roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
 		"ventas:consultar", "ventas:operar",
 	}
-	if cuenta.ID != idUsuario || cuenta.Correo != correoSesionE2E || cuenta.Rol != "operador" || !slices.Equal(cuenta.Permisos, permisosOperador) {
+	if cuenta.ID != idUsuario || cuenta.Correo != correoSesionE2E || cuenta.Nombre != "Cuenta E2E" || cuenta.Rol != "operador" || !slices.Equal(cuenta.Permisos, permisosOperador) {
 		t.Fatalf("la sesión no coincide con la cuenta en PostgreSQL: %+v", cuenta)
 	}
 
@@ -211,10 +212,14 @@ func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte, permis
 		t.Fatalf("decodificar los datos del JWT: %v", err)
 	}
 	var claims struct {
+		Nombre   string   `json:"nombre"`
 		Permisos []string `json:"permisos"`
 	}
 	if err := json.Unmarshal(payload, &claims); err != nil {
 		t.Fatalf("leer los permisos del JWT: %v", err)
+	}
+	if claims.Nombre != "Cuenta E2E" {
+		t.Fatalf("nombre del JWT: se esperaba %q, llegó %q", "Cuenta E2E", claims.Nombre)
 	}
 	if !slices.Equal(claims.Permisos, permisosEsperados) {
 		t.Fatalf("permisos del JWT: se esperaba %v, llegó %v", permisosEsperados, claims.Permisos)

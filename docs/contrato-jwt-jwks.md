@@ -35,6 +35,7 @@ Al iniciar sesión mediante `POST /api/sesiones`, la Base Técnica entrega el JW
 | `sub`      | `string (uuid)` | Identificador único del usuario autenticado             | `"4472ad91-292f-492b-8bba-99ebb11133b5"`           |
 | `aud`      | `string[]`      | Identificadores de los servicios destinatarios          | `["catalogo", "stock", "registro-ventas"]`         |
 | `correo`   | `string`        | Correo electrónico del usuario                          | `"operador@base-tecnica.test"`                     |
+| `nombre`   | `string`        | Nombre para mostrar del usuario                         | `"Operador Demo"`                                  |
 | `rol`      | `string`        | Rol principal asignado                                  | `"operador"`                                       |
 | `permisos` | `string[]`      | Lista de códigos `<recurso>:<accion>` autorizados       | `["sesiones:leer", "usuarios:leer", "roles:leer"]` |
 | `iat`      | `number`        | Marca de tiempo Unix (segundos) de emisión              | `1795996800`                                       |
@@ -53,7 +54,7 @@ En Identidad, `JWT_AUDIENCES` indica los destinatarios separados por comas. Para
 ## 4. Origen de los datos y vigencia de la sesión
 
 - `POST /api/sesiones` valida el correo (sin distinguir mayúsculas) y la clave contra la tabla `usuarios` de PostgreSQL. La clave se compara con su hash bcrypt (costo 12); nunca se guarda ni se registra en claro.
-- `rol` y `permisos` se copian al token desde el catálogo `roles` / `roles_permisos` en el momento del inicio de sesión.
+- `nombre` se copia desde `usuarios.nombre` y `rol` y `permisos` desde el catálogo `roles` / `roles_permisos`, en el momento del inicio de sesión. Los tokens emitidos antes de que existiera `nombre` no lo traen: un consumidor que lo muestre debe usar `correo` si llega vacío.
 - Correo inexistente, clave incorrecta y cuenta con `activo = false` responden igual: `401` con el mismo mensaje.
 - bcrypt solo considera los primeros 72 bytes. El contrato admite hasta 128 caracteres en el login, pero una clave de más de 72 bytes siempre responde `401`; el alta de usuarios la rechaza con `422`.
 - **Los cambios no alcanzan a un token ya emitido.** Si se desactiva una cuenta o cambian los permisos de su rol, el token vigente conserva los datos anteriores hasta su `exp` (8 horas). `GET /api/sesiones/actual` responde con los datos del token, y los servicios que validan con JWKS ven lo mismo. Revocar tokens queda como mejora posterior.

@@ -31,7 +31,8 @@ export function SesionActual({
   } else {
     contenido = (
       <>
-        <strong title={sesion.correo}>{sesion.correo}</strong>
+        {/* Los tokens emitidos antes del claim `nombre` lo traen vacío: se muestra el correo. */}
+        <strong title={sesion.correo}>{sesion.nombre || sesion.correo}</strong>
         <Insignia>{sesion.rol}</Insignia>
         <Boton variante="secundario" type="button" onClick={() => void cerrar()}>
           Cerrar sesión

@@ -191,6 +191,9 @@ components:
         id:
           format: uuid
           type: string
+        nombre:
+          description: Nombre para mostrar del usuario
+          type: string
         permisos:
           items:
             type: string
@@ -200,6 +203,7 @@ components:
       required:
         - id
         - correo
+        - nombre
         - rol
         - permisos
       type: object
@@ -241,7 +245,7 @@ components:
       type: apiKey
 info:
   title: Base técnica · Grupo 6
-  version: dev
+  version: 1.0.0
 openapi: 3.1.0
 paths:
   /.well-known/jwks.json:

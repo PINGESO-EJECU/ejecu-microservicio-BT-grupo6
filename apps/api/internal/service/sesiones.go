@@ -31,6 +31,7 @@ type Sesiones struct {
 type SesionIniciada struct {
 	ID       string
 	Correo   string
+	Nombre   string
 	Rol      string
 	Permisos []string
 	Token    string
@@ -66,10 +67,14 @@ func (s *Sesiones) Iniciar(ctx context.Context, correo, clave string) (SesionIni
 	}
 
 	id := usuario.ID.String()
-	token, err := s.emisor.FirmarSesion(id, usuario.Correo, usuario.Rol, permisos)
+	token, err := s.emisor.FirmarSesion(auth.DatosSesion{
+		Sujeto: id, Correo: usuario.Correo, Nombre: usuario.Nombre, Rol: usuario.Rol, Permisos: permisos,
+	})
 	if err != nil {
 		return SesionIniciada{}, fmt.Errorf("firmar token de sesión: %w", err)
 	}
 
-	return SesionIniciada{ID: id, Correo: usuario.Correo, Rol: usuario.Rol, Permisos: permisos, Token: token}, nil
+	return SesionIniciada{
+		ID: id, Correo: usuario.Correo, Nombre: usuario.Nombre, Rol: usuario.Rol, Permisos: permisos, Token: token,
+	}, nil
 }

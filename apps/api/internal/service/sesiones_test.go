@@ -50,7 +50,7 @@ func nuevosDatos(t *testing.T, clave string) *datosFalsos {
 	id := pgtype.UUID{Bytes: [16]byte{0x44, 0x72, 0xad, 0x91}, Valid: true}
 	return &datosFalsos{
 		usuarios: map[string]repository.BuscarUsuarioParaLoginRow{
-			"admin@base-tecnica.test": {ID: id, Correo: "admin@base-tecnica.test", ClaveHash: hash, Activo: true, Rol: "administrador"},
+			"admin@base-tecnica.test": {ID: id, Correo: "admin@base-tecnica.test", Nombre: "Admin Demo", ClaveHash: hash, Activo: true, Rol: "administrador"},
 			"baja@base-tecnica.test":  {ID: id, Correo: "baja@base-tecnica.test", ClaveHash: hash, Activo: false, Rol: "operador"},
 		},
 		permisos: []string{"roles:leer", "usuarios:crear"},
@@ -76,14 +76,14 @@ func TestIniciarSesionConCredencialesValidas(t *testing.T) {
 	if datos.correoRecibido != "ADMIN@base-tecnica.test" {
 		t.Fatalf("el correo no se recortó antes de consultar: %q", datos.correoRecibido)
 	}
-	if sesion.ID != "4472ad91-0000-0000-0000-000000000000" || sesion.Correo != "admin@base-tecnica.test" || sesion.Rol != "administrador" {
+	if sesion.ID != "4472ad91-0000-0000-0000-000000000000" || sesion.Correo != "admin@base-tecnica.test" || sesion.Nombre != "Admin Demo" || sesion.Rol != "administrador" {
 		t.Fatalf("datos de sesión inesperados: %+v", sesion)
 	}
 	if !slices.Equal(sesion.Permisos, []string{"roles:leer", "usuarios:crear"}) {
 		t.Fatalf("permisos inesperados: %v", sesion.Permisos)
 	}
 	claims, err := emisor.VerificarSesion(sesion.Token)
-	if err != nil || claims.Subject != sesion.ID || claims.Rol != "administrador" {
+	if err != nil || claims.Subject != sesion.ID || claims.Nombre != "Admin Demo" || claims.Rol != "administrador" {
 		t.Fatalf("el token no refleja la sesión: %+v (%v)", claims, err)
 	}
 }
