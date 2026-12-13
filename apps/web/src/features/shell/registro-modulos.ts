@@ -24,16 +24,63 @@ export const MODULOS_CURSO: DefinicionModulo[] = [
     descripcion: "Administración centralizada de cuentas, roles y permisos del sistema.",
     permisoRequerido: "usuarios:leer",
   },
+  // Paquetes de Ejecución. permisoRequerido solo se declara cuando el permiso ya existe en
+  // Identidad; Boleta e Historial lo agregan junto con su migración de permisos.
   {
-    id: "paquete-1",
-    nombre: "Módulo académico",
-    grupo: "Paquete externo · Pendiente de montaje",
-    descripcion: "Espacio reservado para el microcomponente de gestión académica.",
+    id: "boleta",
+    nombre: "Boleta y anulación",
+    grupo: "Grupo 1 · Boleta",
+    descripcion: "Emisión, consulta y anulación de boletas de venta.",
   },
   {
-    id: "paquete-2",
-    nombre: "Módulo operativo",
-    grupo: "Paquete externo · Pendiente de montaje",
-    descripcion: "Espacio reservado para el microcomponente de operaciones del curso.",
+    id: "catalogo",
+    nombre: "Catálogo",
+    grupo: "Grupo 2 · Catálogo",
+    descripcion:
+      "Productos publicados para la venta, con sus categorías y el stock disponible.",
+    permisoRequerido: "catalogo:operar",
+  },
+  {
+    id: "productos",
+    nombre: "Productos",
+    grupo: "Grupo 3 · Productos",
+    descripcion: "Registro maestro de productos y sus categorías.",
+  },
+  {
+    id: "historial-inventario",
+    nombre: "Historial e inventario",
+    grupo: "Grupo 4 · Historial e inventario",
+    descripcion:
+      "Historial de ventas con filtros, inventario restante, cortes de inventario y reportes.",
+  },
+  {
+    id: "ranking",
+    nombre: "Ranking y rentabilidad",
+    grupo: "Grupo 5 · Ranking",
+    descripcion:
+      "Productos más vendidos y rentabilidad a partir de las ventas registradas.",
+    // Ranking consulta Registro de ventas reenviando el JWT del usuario.
+    permisoRequerido: "ventas:consultar",
+  },
+  {
+    id: "iva",
+    nombre: "IVA",
+    grupo: "Grupo 7 · IVA",
+    descripcion: "Paquete del Grupo 7. Su repositorio aún no está en la organización.",
+  },
+  {
+    id: "stock",
+    nombre: "Stock",
+    grupo: "Grupo 8 · Stock",
+    descripcion:
+      "Existencias, entradas, salidas y ajustes de inventario con su historial.",
+    permisoRequerido: "stock:consultar",
+  },
+  {
+    id: "registro-ventas",
+    nombre: "Registro de ventas",
+    grupo: "Grupo 9 · Registro de ventas",
+    descripcion: "Registro de ventas con su detalle, montos y medio de pago.",
+    permisoRequerido: "ventas:consultar",
   },
 ]
