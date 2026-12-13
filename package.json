@@ -10,7 +10,7 @@
     "format:check": "prettier --check .",
     "lint": "oxlint --deny-warnings",
     "codegen": "sh scripts/codegen.sh",
-    "test:api": "cd apps/api && go test ./...",
+    "test:api": "cd apps/api && go test ./... && cd ../web/spa-server && go test ./...",
     "test:e2e:api": "sh apps/api/e2e/correr.sh",
     "typecheck": "pnpm --filter ./apps/web typecheck",
     "test": "pnpm --filter ./apps/web test",

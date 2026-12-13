@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"os"
 	"path"
@@ -15,22 +14,37 @@ import (
 // Carpeta donde el Dockerfile copia la web ya construida
 const carpetaWeb = "/srv"
 
-var backend *url.URL
-
 func main() {
 	configurarLogger()
-	backend = leerBackend()
+	backend := leerBackend()
+	servicios, err := leerServicios(os.Getenv("SERVICIOS"))
+	if err != nil {
+		terminarConError(err.Error())
+	}
 
+	servidor := &http.Server{
+		Addr:              ":8080",
+		Handler:           crearRutas(backend, servicios, os.DirFS(carpetaWeb)),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	slog.Info("servidor web iniciado", "puerto", "8080", "backend", backend.String(), "servicios", nombres(servicios))
+	err = servidor.ListenAndServe()
+	terminarConError(err.Error())
+}
+
+// crearRutas arma el único origen que ve el navegador: la web, /api del backend propio y
+// /<servicio>/api de cada servicio declarado en SERVICIOS.
+func crearRutas(backend *url.URL, servicios []servicio, web fs.FS) http.Handler {
 	rutas := http.NewServeMux()
 	rutas.HandleFunc("GET /healthz", responderVivo)
-	rutas.Handle("/api/", crearProxy())
-	rutas.HandleFunc("/", servirWeb)
-
-	servidor := &http.Server{Addr: ":8080", Handler: rutas, ReadHeaderTimeout: 5 * time.Second}
-
-	slog.Info("servidor web iniciado", "puerto", "8080", "backend", backend.String())
-	err := servidor.ListenAndServe()
-	terminarConError(err.Error())
+	rutas.Handle("/api/", crearProxy("backend", backend))
+	for _, s := range servicios {
+		// El servicio recibe la ruta sin el prefijo: /catalogo/api/x llega como /api/x.
+		rutas.Handle("/"+s.prefijo+"/api/", http.StripPrefix("/"+s.prefijo, crearProxy(s.prefijo, s.destino)))
+	}
+	rutas.Handle("/", servirWeb(web))
+	return rutas
 }
 
 func configurarLogger() {
@@ -45,9 +59,9 @@ func leerBackend() *url.URL {
 		terminarConError("falta la variable de entorno obligatoria BACKEND_URL")
 	}
 
-	direccion, err := url.Parse(urlBackend)
+	direccion, err := validarDestino(urlBackend)
 	if err != nil {
-		terminarConError("BACKEND_URL no es una URL válida")
+		terminarConError("BACKEND_URL: " + err.Error())
 	}
 	return direccion
 }
@@ -58,45 +72,25 @@ func responderVivo(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(`{"estado":"ok"}`))
 }
 
-// Reenvía /api al backend: así el navegador ve un solo origen y la cookie de sesión funciona sin CORS
-func crearProxy() *httputil.ReverseProxy {
-	transporte := http.DefaultTransport.(*http.Transport).Clone()
-	transporte.ResponseHeaderTimeout = 5 * time.Second
-
-	proxy := &httputil.ReverseProxy{Transport: transporte}
-	proxy.Rewrite = reenviarAlBackend
-	proxy.ModifyResponse = agregarCabecerasAlBackend
-	return proxy
-}
-
-func reenviarAlBackend(peticion *httputil.ProxyRequest) {
-	peticion.SetURL(backend)
-	peticion.SetXForwarded()
-}
-
-func agregarCabecerasAlBackend(respuesta *http.Response) error {
-	agregarCabeceras(respuesta.Header)
-	return nil
-}
-
 // Si la ruta no es un archivo, devuelve index.html para que la resuelva el router de React
-func servirWeb(w http.ResponseWriter, r *http.Request) {
-	agregarCabeceras(w.Header())
+func servirWeb(archivos fs.FS) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		agregarCabeceras(w.Header())
 
-	archivos := os.DirFS(carpetaWeb)
-	ruta := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	if !esArchivo(archivos, ruta) {
-		ruta = "index.html"
+		ruta := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if !esArchivo(archivos, ruta) {
+			ruta = "index.html"
+		}
+
+		// Vite les pone un hash en el nombre a los archivos de assets/, así que nunca cambian
+		if strings.HasPrefix(ruta, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+
+		http.ServeFileFS(w, r, archivos, ruta)
 	}
-
-	// Vite les pone un hash en el nombre a los archivos de assets/, así que nunca cambian
-	if strings.HasPrefix(ruta, "assets/") {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
-		w.Header().Set("Cache-Control", "no-cache")
-	}
-
-	http.ServeFileFS(w, r, archivos, ruta)
 }
 
 func esArchivo(archivos fs.FS, ruta string) bool {

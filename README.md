@@ -42,6 +42,20 @@ La guía para mostrar el Hito 2 (CRUD contra PostgreSQL, casos de fallo, logs y 
 - **Distribución de claves:** Los microservicios consumidores validan los tokens apuntando su variable `AUTH_JWKS_URL` a `GET /.well-known/jwks.json`. El detalle del esquema de _claims_ y reglas de validación está documentado en `docs/contrato-jwt-jwks.md`.
 - **Contratos externos:** Los contratos OpenAPI publicados por los demás grupos de Ejecución se almacenarán sin modificar en `contracts/externos/<servicio>.yaml` para generar sus clientes tipados con `oapi-codegen` y `openapi-typescript`.
 
+## Gateway para la app compuesta
+
+El `spa-server` de `apps/web` es la plantilla del DAS para la app que compone los microcomponentes. Además de reenviar `/api` a `BACKEND_URL`, reenvía `/<prefijo>/api/...` a cada servicio declarado en `SERVICIOS` (`prefijo=url` separados por comas), quitando el prefijo:
+
+    SERVICIOS=catalogo=http://catalogo:8080,productos=http://productos:8080
+    GET /catalogo/api/categorias  → http://catalogo:8080/api/categorias
+    GET /productos/api/categorias → http://productos:8080/api/categorias
+
+- **Un solo origen:** la cookie `sesion` llega a todos los servicios sin CORS. Por ser `Secure`, la app debe abrirse en `localhost`/`127.0.0.1` o por HTTPS.
+- **Prefijo por servicio:** varios servicios publican las mismas rutas (`/api/categorias`, `/api/v1`); el prefijo los separa sin cambiar sus contratos. Cada microcomponente recibe su URL base por props (por ejemplo `"/catalogo"`).
+- **Correlación:** asigna `X-Request-Id` si no viene o no es válido, lo envía al servicio y lo devuelve al navegador. Registra cada petición reenviada (destino, método, ruta, estado y duración) sin consulta, cabeceras ni cuerpo.
+- **Fallas:** si el servicio no responde en 5 s, devuelve `502` `application/problem+json` con el nombre del servicio.
+- Solo `/<prefijo>/api/` se reenvía; `/<prefijo>` y el resto de las rutas siguen siendo de la web (router de React).
+
 ## GitHub y SonarQube
 
 Evidencia de CI y seguridad:

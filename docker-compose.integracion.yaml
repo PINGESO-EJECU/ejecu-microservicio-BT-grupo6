@@ -10,12 +10,24 @@
 #   docker compose -f docker-compose.yaml -f docker-compose.integracion.yaml --profile dev --profile tunel up -d --build
 #   docker compose logs tunel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
 # La URL cambia cada vez que se recrea el contenedor `tunel`.
+#
+# La web hace de gateway hacia los servicios de la misma red que se declaren en SERVICIOS
+# (en .env), por ejemplo SERVICIOS=catalogo=http://catalogo:8080,stock=http://stock:8080.
+# Desde http://127.0.0.1:5160, /catalogo/api/... llega a Catálogo como /api/... con la cookie
+# de sesión, sin CORS.
 services:
   backend:
     networks:
       default: {}
       integracion:
         aliases: [identidad]
+
+  frontend:
+    environment:
+      SERVICIOS: ${SERVICIOS:-}
+    networks:
+      default: {}
+      integracion: {}
 
   filtro-identidad:
     image: nginx:1.30.9-alpine3.24@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5
