@@ -9,3 +9,4 @@ apps/api/e2e/testdata/
 # Salidas de build y pruebas
 dist/
 coverage/
+apps/web/paquete/

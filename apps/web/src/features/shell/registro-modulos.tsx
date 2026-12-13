@@ -1,4 +1,13 @@
 import type { ReactNode } from "react"
+import { GestionUsuarios } from "../../componentes/gestion-usuarios/gestion-usuarios"
+import { ListaRoles } from "../../componentes/lista-roles/lista-roles"
+import type { Sesion } from "../../componentes/sesion-actual/sesion-actual.api"
+
+export interface ContextoModulo {
+  sesion: Sesion
+  /** Origen de Identidad que reciben los microcomponentes. */
+  baseIdentidad: string
+}
 
 export interface DefinicionModulo {
   id: string
@@ -6,7 +15,7 @@ export interface DefinicionModulo {
   grupo: string
   descripcion: string
   permisoRequerido?: string
-  renderizar?: () => ReactNode
+  renderizar?: (contexto: ContextoModulo) => ReactNode
 }
 
 export const MODULOS_CURSO: DefinicionModulo[] = [
@@ -23,6 +32,12 @@ export const MODULOS_CURSO: DefinicionModulo[] = [
     grupo: "Grupo 6 · Base técnica",
     descripcion: "Administración centralizada de cuentas, roles y permisos del sistema.",
     permisoRequerido: "usuarios:leer",
+    renderizar: ({ sesion, baseIdentidad }) => (
+      <div style={{ display: "grid", gap: "1rem" }}>
+        <GestionUsuarios baseUrl={baseIdentidad} permisos={sesion.permisos} />
+        {sesion.permisos.includes("roles:leer") && <ListaRoles baseUrl={baseIdentidad} />}
+      </div>
+    ),
   },
   // Paquetes de Ejecución. permisoRequerido solo se declara cuando el permiso ya existe en
   // Identidad; Boleta e Historial lo agregan junto con su migración de permisos.

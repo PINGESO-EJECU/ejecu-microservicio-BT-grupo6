@@ -7,7 +7,13 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov"],
       reportsDirectory: "coverage",
-      exclude: ["src/mocks/**", "public/**", "src/main.tsx"],
+      exclude: [
+        "src/mocks/**",
+        "src/pruebas/**",
+        "public/**",
+        "src/main.tsx",
+        "src/paquete.ts",
+      ],
     },
   },
 })

@@ -10,7 +10,7 @@ export function BarraLateral({
   modulos,
   moduloActivoId,
   alSeleccionar,
-}: PropiedadesBarraLateral) {
+}: Readonly<PropiedadesBarraLateral>) {
   return (
     <aside
       aria-label="Navegación de módulos"
