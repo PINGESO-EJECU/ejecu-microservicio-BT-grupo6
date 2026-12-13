@@ -11,19 +11,29 @@ const sesionConPermisos: Sesion = {
   id: "11111111-1111-1111-1111-111111111111",
   correo: "operador@base-tecnica.test",
   rol: "operador",
-  permisos: ["sesiones:leer", "usuarios:leer"],
+  permisos: ["catalogo:operar", "sesiones:leer", "usuarios:leer"],
 }
 
 describe("AppShell de composición", () => {
+  test("lista los paquetes de los grupos de Ejecución en la barra lateral", () => {
+    render(<AppShell sesion={sesionConPermisos} />)
+
+    for (const grupo of [1, 2, 3, 4, 5, 7, 8, 9]) {
+      expect(
+        screen.getByRole("button", { name: new RegExp(`Grupo ${grupo} ·`) }),
+      ).toBeTruthy()
+    }
+  })
+
   test("permite navegar entre los módulos registrados en la barra lateral", () => {
     render(<AppShell sesion={sesionConPermisos} />)
 
     expect(screen.getByRole("heading", { name: /panel general/i })).toBeTruthy()
 
-    const botonModulo = screen.getByRole("button", { name: /módulo académico/i })
+    const botonModulo = screen.getByRole("button", { name: /grupo 2 · catálogo/i })
     fireEvent.click(botonModulo)
 
-    expect(screen.getByRole("heading", { name: /módulo académico/i })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: /^catálogo$/i })).toBeTruthy()
     expect(screen.getByText(/contenedor listo para montar/i)).toBeTruthy()
   })
 

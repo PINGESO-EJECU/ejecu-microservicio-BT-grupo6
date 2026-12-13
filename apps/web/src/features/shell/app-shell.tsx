@@ -62,8 +62,7 @@ export function AppShell({ sesion, baseIdentidad = "" }: Readonly<PropiedadesApp
             </div>
             <p style={{ marginTop: 0 }}>{moduloActivo.descripcion}</p>
             <Alerta variante="info">
-              Contenedor listo para montar el microcomponente de este paquete en el Hito
-              2.
+              Contenedor listo para montar el microcomponente de este paquete.
             </Alerta>
           </Tarjeta>
         )}
