@@ -1,14 +1,16 @@
 import { useState } from "react"
 import { Alerta, Insignia, Tarjeta } from "../../components/ui"
-import type { Sesion } from "../sesion/sesion.api"
+import type { Sesion } from "../../componentes/sesion-actual/sesion-actual.api"
 import { BarraLateral } from "./barra-lateral"
 import { MODULOS_CURSO } from "./registro-modulos"
 
 interface PropiedadesAppShell {
   sesion: Sesion
+  /** Origen de Identidad para los microcomponentes. */
+  baseIdentidad?: string
 }
 
-export function AppShell({ sesion }: PropiedadesAppShell) {
+export function AppShell({ sesion, baseIdentidad = "" }: Readonly<PropiedadesAppShell>) {
   const [moduloActivoId, setModuloActivoId] = useState<string>(MODULOS_CURSO[0].id)
 
   const moduloActivo =
@@ -52,7 +54,7 @@ export function AppShell({ sesion }: PropiedadesAppShell) {
             para acceder a este módulo.
           </Alerta>
         ) : moduloActivo.renderizar ? (
-          moduloActivo.renderizar()
+          moduloActivo.renderizar({ sesion, baseIdentidad })
         ) : (
           <Tarjeta titulo={moduloActivo.nombre}>
             <div style={{ marginBottom: "1rem" }}>
@@ -60,8 +62,7 @@ export function AppShell({ sesion }: PropiedadesAppShell) {
             </div>
             <p style={{ marginTop: 0 }}>{moduloActivo.descripcion}</p>
             <Alerta variante="info">
-              Contenedor listo para montar el microcomponente de este paquete en el Hito
-              2.
+              Contenedor listo para montar el microcomponente de este paquete.
             </Alerta>
           </Tarjeta>
         )}

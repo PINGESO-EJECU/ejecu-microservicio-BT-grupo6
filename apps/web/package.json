@@ -1,16 +1,44 @@
 {
-  "name": "@base-tecnica-grupo6/web",
-  "private": true,
+  "name": "@pingeso-ejecu/base-tecnica-ui",
+  "version": "0.1.0",
+  "description": "Microcomponentes React de la Base Técnica (Grupo 6): inicio de sesión, sesión actual, gestión de usuarios y roles.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PINGESO-EJECU/ejecu-microservicio-BT-grupo6.git",
+    "directory": "apps/web"
+  },
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "paquete",
+    "openapi.yaml"
+  ],
+  "exports": {
+    ".": {
+      "types": "./paquete/tipos/index.d.ts",
+      "import": "./paquete/base-tecnica-ui.js"
+    },
+    "./estilos.css": "./paquete/estilos.css",
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "module": "./paquete/base-tecnica-ui.js",
+  "types": "./paquete/tipos/index.d.ts",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "build:paquete": "vite build --config vite.paquete.config.ts && tsc -p tsconfig.paquete.json && node scripts/copiar-tipos.mjs"
   },
-  "dependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:"
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.3",
@@ -20,6 +48,8 @@
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "31.0.1",
     "msw": "3.0.8",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

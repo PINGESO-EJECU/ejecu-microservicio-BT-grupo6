@@ -43,6 +43,43 @@ La guía para mostrar el Hito 2 (CRUD contra PostgreSQL, casos de fallo, logs y 
 - **Contratos externos:** Los contratos OpenAPI publicados por los demás grupos de Ejecución se almacenarán sin modificar en `contracts/externos/<servicio>.yaml` para generar sus clientes tipados con `oapi-codegen` y `openapi-typescript`.
 - **Registro de servicios:** El contrato, la audiencia, los permisos y el estado de la integración de cada grupo están en [`docs/registro-servicios.md`](docs/registro-servicios.md).
 
+## Microcomponentes (`@pingeso-ejecu/base-tecnica-ui`)
+
+`apps/web` se publica como paquete npm en GitHub Packages con cuatro microcomponentes React (DAS, sección 3). Cada uno vive en `apps/web/src/componentes/<nombre>/` con su vista, su `.api.ts` (único lugar con `fetch`) y su `use-<nombre>.ts`, y no depende de rutas, layout ni estado global.
+
+| Componente        | Props                                            | Permiso que usa                                                                                           |
+| ----------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `InicioSesion`    | `baseUrl`, `alIniciarSesion?(sesion)`            | Ninguno                                                                                                   |
+| `SesionActual`    | `baseUrl`, `mostrarPermisos?`, `alCerrarSesion?` | Ninguno                                                                                                   |
+| `GestionUsuarios` | `baseUrl`, `permisos`                            | `usuarios:leer`; `usuarios:crear` y `usuarios:editar` muestran sus acciones; `roles:leer` para elegir rol |
+| `ListaRoles`      | `baseUrl`                                        | `roles:leer`                                                                                              |
+
+`baseUrl` es el origen de Identidad sin `/api`: vacío si la app se sirve junto a Identidad, o el prefijo del gateway (`"/identidad"`). La sesión viaja en la cookie `sesion`; el token nunca pasa por JavaScript. `permisos` solo decide qué botones se muestran: Identidad vuelve a revisar cada permiso.
+
+Instalación en la app que compone (token personal con `read:packages`, fuera del repo):
+
+    # .npmrc del proyecto
+    @pingeso-ejecu:registry=https://npm.pkg.github.com
+    # ~/.npmrc
+    //npm.pkg.github.com/:_authToken=<token>
+
+    pnpm add @pingeso-ejecu/base-tecnica-ui
+
+```tsx
+import "@pingeso-ejecu/base-tecnica-ui/estilos.css"
+import { GestionUsuarios, InicioSesion, SesionActual, type Sesion } from "@pingeso-ejecu/base-tecnica-ui"
+
+<InicioSesion baseUrl="/identidad" alIniciarSesion={(sesion: Sesion) => guardar(sesion)} />
+<SesionActual key={sesion.id} baseUrl="/identidad" alCerrarSesion={() => guardar(null)} />
+<GestionUsuarios baseUrl="/identidad" permisos={sesion.permisos} />
+```
+
+- **Estilos:** todo queda bajo la clase `.base-tecnica-ui`, así no choca con los de la app. Las variables (`--color-primario`, etc.) se pueden sobrescribir en esa clase.
+- **Tipos:** incluidos en el paquete; requieren `"moduleResolution": "bundler"` (el `tsconfig` del DAS).
+- **Contrato:** cada versión trae el `openapi.yaml` que consume y lo declara en `contratoApi` de su `package.json` (release `sha-<commit>` y commit).
+- **Versiones:** el job `publicar` publica la `version` de `apps/web/package.json` si todavía no existe. Para publicar cambios se sube esa versión en el mismo PR (semver: mayor si cambian las props).
+- **Desarrollo:** `pnpm --filter ./apps/web dev` monta los microcomponentes con mocks MSW (`operador@base-tecnica.test` / `demo`, solo del mock). `pnpm --filter ./apps/web build:paquete` deja el paquete en `apps/web/paquete/`.
+
 ## Gateway para la app compuesta
 
 El `spa-server` de `apps/web` es la plantilla del DAS para la app que compone los microcomponentes. Además de reenviar `/api` a `BACKEND_URL`, reenvía `/<prefijo>/api/...` a cada servicio declarado en `SERVICIOS` (`prefijo=url` separados por comas), quitando el prefijo:
@@ -100,7 +137,6 @@ cosign verify ghcr.io/pingeso-ejecu/base-tecnica-api@sha256:<digest> \
   - Incorporar contratos externos de los demás grupos de Ejecución en `contracts/externos/` y registrar sus permisos.
   - Reemplazar mocks por persistencia real en PostgreSQL (`sqlc`), hash de contraseñas (`golang.org/x/crypto`) y auditoría de cambios.
   - Matriz de autorización probada por rol en `acceso_test.go`.
-  - Publicación del paquete de microcomponentes UI, SBOM CycloneDX y firma de imágenes con Cosign.
 
 ## Referencias
 
