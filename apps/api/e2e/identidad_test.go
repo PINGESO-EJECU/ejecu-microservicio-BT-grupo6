@@ -209,15 +209,23 @@ func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 
 	esperados := map[string][]string{
 		"administrador": {
-			"auditoria:leer", "catalogo:administrar", "catalogo:operar", "roles:leer", "sesiones:leer",
+			"auditoria:leer", "boletas:anular", "boletas:consultar", "boletas:emitir",
+			"catalogo:administrar", "catalogo:operar",
+			"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
+			"roles:leer", "sesiones:leer",
 			"stock:administrar", "stock:consultar", "stock:operar",
 			"usuarios:crear", "usuarios:editar", "usuarios:leer",
 			"ventas:consultar", "ventas:operar",
 		},
-		"auditor":  {"auditoria:leer", "roles:leer", "sesiones:leer", "stock:consultar", "usuarios:leer", "ventas:consultar"},
+		"auditor": {
+			"auditoria:leer", "boletas:consultar", "historial:consultar", "inventario:consultar",
+			"roles:leer", "sesiones:leer", "stock:consultar", "usuarios:leer", "ventas:consultar",
+		},
 		"invitado": {"sesiones:leer"},
 		"operador": {
-			"catalogo:operar", "roles:leer", "sesiones:leer", "stock:consultar", "stock:operar",
+			"boletas:consultar", "boletas:emitir", "catalogo:operar",
+			"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
+			"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar",
 			"usuarios:leer", "ventas:consultar", "ventas:operar",
 		},
 	}

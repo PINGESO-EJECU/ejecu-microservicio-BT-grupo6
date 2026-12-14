@@ -146,7 +146,9 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 		t.Fatal(err)
 	}
 	permisosOperador := []string{
-		"catalogo:operar", "roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
+		"boletas:consultar", "boletas:emitir", "catalogo:operar",
+		"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
+		"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar", "usuarios:leer",
 		"ventas:consultar", "ventas:operar",
 	}
 	if cuenta.ID != idUsuario || cuenta.Correo != correoSesionE2E || cuenta.Nombre != "Cuenta E2E" || cuenta.Rol != "operador" || !slices.Equal(cuenta.Permisos, permisosOperador) {
