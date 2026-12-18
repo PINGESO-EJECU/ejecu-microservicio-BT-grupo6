@@ -51,6 +51,7 @@ func TestSaludDelServicio(t *testing.T) {
 	anotar(&reporte, "GET /readyz con la base de datos arriba", pedir(t, direccion+"/readyz"))
 	jwtSesion := probarSesiones(t, direccion, idUsuario, &reporte)
 	verificarAudienciasJWT(t, jwtSesion)
+	verificarAuditoriaDeSesiones(t, ctx, conexion, idUsuario, &reporte)
 	probarIdentidad(t, ctx, conexion, direccion, &reporte)
 	token := probarCorrelacion(t, direccion, &reporte)
 

@@ -245,7 +245,7 @@ components:
       type: apiKey
 info:
   title: Base técnica · Grupo 6
-  version: 1.0.0
+  version: 1.1.0
 openapi: 3.1.0
 paths:
   /.well-known/jwks.json:
@@ -309,6 +309,11 @@ paths:
   /api/sesiones:
     delete:
       operationId: cerrar-sesion
+      parameters:
+        - in: cookie
+          name: sesion
+          schema:
+            type: string
       responses:
         "204":
           description: No Content

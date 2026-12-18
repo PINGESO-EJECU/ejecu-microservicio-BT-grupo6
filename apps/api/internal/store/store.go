@@ -15,6 +15,8 @@ import (
 
 var ErrUsuarioNoEncontrado = errors.New("usuario no encontrado")
 
+const recursoSesiones = "sesiones"
+
 type BaseDatos struct {
 	conexiones *pgxpool.Pool
 	consultas  *repository.Queries
@@ -40,6 +42,35 @@ func (b *BaseDatos) BuscarUsuarioParaLogin(ctx context.Context, correo string) (
 
 func (b *BaseDatos) ListarPermisosDelRol(ctx context.Context, rolID pgtype.UUID) ([]string, error) {
 	return b.consultas.ListarPermisosDelRol(ctx, rolID)
+}
+
+// EventoSesion es un inicio, un rechazo o un cierre de sesión para la tabla auditoria.
+type EventoSesion struct {
+	// ActorID queda vacío cuando nadie se autenticó, como en un inicio rechazado.
+	ActorID pgtype.UUID
+	// CuentaID es la cuenta afectada; queda vacío si el correo no existe.
+	CuentaID pgtype.UUID
+	Accion   string
+	Detalle  []byte
+}
+
+// RegistrarEventoSesion guarda el evento en auditoria con el recurso sesiones.
+func (b *BaseDatos) RegistrarEventoSesion(ctx context.Context, evento EventoSesion) error {
+	recursoID := pgtype.Text{}
+	if evento.CuentaID.Valid {
+		recursoID = pgtype.Text{String: evento.CuentaID.String(), Valid: true}
+	}
+	err := b.consultas.RegistrarAuditoria(ctx, repository.RegistrarAuditoriaParams{
+		UsuarioID: evento.ActorID,
+		Accion:    evento.Accion,
+		Recurso:   recursoSesiones,
+		RecursoID: recursoID,
+		Detalle:   evento.Detalle,
+	})
+	if err != nil {
+		return fmt.Errorf("registrar auditoría de sesión: %w", err)
+	}
+	return nil
 }
 
 func (b *BaseDatos) RevisarConexion(ctx context.Context) error {

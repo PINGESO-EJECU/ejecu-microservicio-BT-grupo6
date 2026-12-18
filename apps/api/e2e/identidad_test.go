@@ -282,15 +282,16 @@ func probarAltasSimultaneas(t *testing.T, ctx context.Context, conexion *pgx.Con
 	anotar(reporte, "Dos altas simultáneas con el mismo correo", fmt.Sprintf("%v, %d fila en PostgreSQL", codigos, filas))
 }
 
-// verificarAuditoria lista lo que quedó registrado a nombre del administrador. Las operaciones
-// rechazadas no dejan registro, porque la auditoría va en la misma transacción que el cambio.
+// verificarAuditoria lista los cambios a usuarios registrados a nombre del administrador. Las
+// operaciones rechazadas no dejan registro, porque la auditoría va en la misma transacción que el
+// cambio. Sus inicios de sesión se revisan en verificarAuditoriaDeSesiones.
 func verificarAuditoria(t *testing.T, ctx context.Context, conexion *pgx.Conn, idAdmin string, reporte *strings.Builder) {
 	t.Helper()
 	filas, err := conexion.Query(ctx, `
 		SELECT a.accion, a.recurso, a.detalle::text, u.id IS NOT NULL
 		FROM auditoria a
 		LEFT JOIN usuarios u ON u.id::text = a.recurso_id
-		WHERE a.usuario_id = $1
+		WHERE a.usuario_id = $1 AND a.recurso = 'usuarios'
 		ORDER BY a.creado_en, a.id`, idAdmin)
 	if err != nil {
 		t.Fatal(err)

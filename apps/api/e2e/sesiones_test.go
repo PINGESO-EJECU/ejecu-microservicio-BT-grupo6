@@ -168,6 +168,7 @@ func probarSesiones(t *testing.T, direccion, idUsuario string, reporte *strings.
 	pedir("Consulta con sesión activa", http.MethodGet, rutaSesionActual, "")
 	pedir("Cierre de sesión", http.MethodDelete, rutaSesiones, "")
 	pedir("Consulta después del cierre", http.MethodGet, rutaSesionActual, "")
+	pedir("Cierre sin sesión", http.MethodDelete, rutaSesiones, "")
 	return sesion.Value
 }
 
@@ -225,5 +226,45 @@ func verificarJWTContraJWKS(t *testing.T, token string, datosJWKS []byte, permis
 	}
 	if !slices.Equal(claims.Permisos, permisosEsperados) {
 		t.Fatalf("permisos del JWT: se esperaba %v, llegó %v", permisosEsperados, claims.Permisos)
+	}
+}
+
+// verificarAuditoriaDeSesiones lista lo que dejaron en auditoria los intentos de probarSesiones,
+// en orden. Cada intento deja un registro, y el cierre sin sesión no deja ninguno.
+func verificarAuditoriaDeSesiones(t *testing.T, ctx context.Context, conexion *pgx.Conn, idUsuario string, reporte *strings.Builder) {
+	t.Helper()
+	filas, err := conexion.Query(ctx, `
+		SELECT accion, detalle::text, coalesce(usuario_id::text, ''), coalesce(recurso_id, '')
+		FROM auditoria
+		WHERE recurso = 'sesiones'
+		ORDER BY creado_en, id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer filas.Close()
+
+	quien := func(id string) string {
+		switch id {
+		case "":
+			return "nadie"
+		case idUsuario:
+			return "cuenta E2E"
+		default:
+			return "otra cuenta"
+		}
+	}
+	reporte.WriteString("- Auditoría de sesiones (acción, actor → cuenta, detalle):\n")
+	for filas.Next() {
+		var accion, detalle, actor, cuenta string
+		if err := filas.Scan(&accion, &detalle, &actor, &cuenta); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(detalle, "@") || strings.Contains(detalle, claveSesionE2E) || strings.Contains(detalle, "$2") {
+			t.Fatalf("la auditoría de sesiones guardó el correo o la clave: %s", detalle)
+		}
+		fmt.Fprintf(reporte, "  - %s, %s → %s, %s\n", accion, quien(actor), quien(cuenta), detalle)
+	}
+	if err := filas.Err(); err != nil {
+		t.Fatal(err)
 	}
 }

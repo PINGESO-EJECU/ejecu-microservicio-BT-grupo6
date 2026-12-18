@@ -2,12 +2,16 @@
 
 ## Sesiones
 
-| Falla                                   | Prevención                                                | Verificación                                       |
-| --------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| Inicio con credenciales incorrectas     | Se responde `401`.                                        | El E2E envía una clave incorrecta.                 |
-| Consulta sin sesión                     | Se responde `401` si falta la cookie o no coincide.       | El E2E consulta antes de iniciar sesión.           |
-| La cookie sigue activa al cerrar        | La respuesta expira la cookie con el mismo nombre y ruta. | El E2E consulta después del cierre y espera `401`. |
-| Las sesiones no responden en producción | Las rutas se registran en todos los entornos.             | La prueba de arranque en `prod` no espera `404`.   |
+| Falla                                             | Prevención                                                                                                                      | Verificación                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Inicio con credenciales incorrectas               | Se responde `401`.                                                                                                              | El E2E envía una clave incorrecta.                                                             |
+| Consulta sin sesión                               | Se responde `401` si falta la cookie o no coincide.                                                                             | El E2E consulta antes de iniciar sesión.                                                       |
+| La cookie sigue activa al cerrar                  | La respuesta expira la cookie con el mismo nombre y ruta.                                                                       | El E2E consulta después del cierre y espera `401`.                                             |
+| Las sesiones no responden en producción           | Las rutas se registran en todos los entornos.                                                                                   | La prueba de arranque en `prod` no espera `404`.                                               |
+| Un inicio de sesión no queda registrado           | Cada intento escribe en `auditoria` antes de responder; si no puede, responde `500` y no entrega token.                         | El e2e lista la auditoría de sesiones; las pruebas del servicio simulan el fallo del registro. |
+| El tiempo de respuesta revela qué correos existen | Los tres rechazos (correo desconocido, clave incorrecta y cuenta inactiva) hacen la misma escritura y responden el mismo `401`. | Las pruebas del servicio revisan un registro por rechazo, con su motivo.                       |
+| La auditoría de sesiones guarda datos del intento | El rechazo guarda solo el motivo; el correo escrito y la clave nunca se guardan.                                                | El e2e falla si un detalle contiene `@`, la clave o un hash bcrypt.                            |
+| Un cierre de sesión no queda registrado           | Si la cookie es válida se registra `sesiones.cerrar`; si el registro falla, igual se cierra y queda un log de error.            | El e2e cierra con sesión (un registro) y sin sesión (ninguno).                                 |
 
 ## Esquema de usuarios y roles
 

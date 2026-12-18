@@ -13,6 +13,15 @@
 - Consulta con sesión activa: 200
 - Cierre de sesión: 204
 - Consulta después del cierre: 401
+- Cierre sin sesión: 204
+- Auditoría de sesiones (acción, actor → cuenta, detalle):
+  - sesiones.rechazar, nadie → cuenta E2E, {"motivo": "clave_incorrecta"}
+  - sesiones.rechazar, nadie → nadie, {"motivo": "correo_desconocido"}
+  - sesiones.rechazar, nadie → otra cuenta, {"motivo": "cuenta_inactiva"}
+  - sesiones.iniciar, otra cuenta → otra cuenta, {"rol": "operador"}
+  - sesiones.rechazar, nadie → otra cuenta, {"motivo": "clave_incorrecta"}
+  - sesiones.iniciar, cuenta E2E → cuenta E2E, {"rol": "operador"}
+  - sesiones.cerrar, cuenta E2E → cuenta E2E, {}
 - Listar roles sin sesión: 401
 - Inicio de sesión del administrador: 200
 - Listar roles con sus permisos: 200
