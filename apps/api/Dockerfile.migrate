@@ -1,9 +1,13 @@
 # syntax=docker/dockerfile:1.7
 FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef AS build
 ARG TARGETOS TARGETARCH
+# goose se compila desde su propio módulo para fijar dependencias corregidas (x/net 0.64.0 por
+# CVE-2026-97044 y CVE-2026-97047) sin esperar una versión nueva de goose. go.sum verifica todo.
+WORKDIR /src
+COPY apps/api/herramientas/goose/go.mod apps/api/herramientas/goose/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
-    GOBIN=/out CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go install github.com/pressly/goose/v3/cmd/goose@v3.30.1
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -o /out/goose github.com/pressly/goose/v3/cmd/goose
 
 # Base sin shell ni paquetes del sistema: goose es un binario estático (CGO_ENABLED=0).
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:f7f8f729987ad0fdf6b05eeeae94b26e6a0f613bdf46feea7fc40f7bd72953e6

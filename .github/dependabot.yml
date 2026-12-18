@@ -11,7 +11,10 @@ updates:
           - vitest
           - "@vitest/coverage-v8"
   - package-ecosystem: gomod
-    directory: /apps/api
+    directories:
+      - /apps/api
+      # Módulo que fija las dependencias del binario goose de la imagen de migraciones.
+      - /apps/api/herramientas/goose
     schedule:
       interval: weekly
     open-pull-requests-limit: 1
