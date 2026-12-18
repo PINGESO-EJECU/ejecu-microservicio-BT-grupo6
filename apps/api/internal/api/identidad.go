@@ -40,7 +40,8 @@ type Usuario struct {
 }
 
 type EntradaCrearUsuario struct {
-	Body struct {
+	ClaveIdempotencia string `header:"Idempotency-Key" maxLength:"255" doc:"Opcional. Un reintento con la misma clave y los mismos datos, dentro de 24 horas, devuelve la cuenta ya creada sin crear otra. Con otros datos responde 422."`
+	Body              struct {
 		Correo string `json:"correo" format:"email" maxLength:"254" example:"nuevo@base-tecnica.test"`
 		Nombre string `json:"nombre" minLength:"1" maxLength:"120" example:"Ana Pérez"`
 		Clave  string `json:"clave" minLength:"4" maxLength:"128" example:"clave-segura"`
@@ -67,6 +68,11 @@ type RespuestaListaUsuarios struct {
 
 type RespuestaUsuario struct {
 	Body Usuario
+}
+
+type RespuestaCrearUsuario struct {
+	Repetida bool `header:"Idempotent-Replayed" doc:"true si la respuesta repite un alta anterior con la misma Idempotency-Key"`
+	Body     Usuario
 }
 
 type RespuestaListaRoles struct {
@@ -202,12 +208,12 @@ func (m *manejadorUsuarios) listarUsuarios(ctx context.Context, _ *struct{}) (*R
 	return respuesta, nil
 }
 
-func (m *manejadorUsuarios) crearUsuario(ctx context.Context, entrada *EntradaCrearUsuario) (*RespuestaUsuario, error) {
-	usuario, err := m.usuarios.Crear(ctx, actorDe(ctx), service.DatosNuevoUsuario(entrada.Body))
+func (m *manejadorUsuarios) crearUsuario(ctx context.Context, entrada *EntradaCrearUsuario) (*RespuestaCrearUsuario, error) {
+	usuario, repetida, err := m.usuarios.Crear(ctx, actorDe(ctx), service.DatosNuevoUsuario(entrada.Body), entrada.ClaveIdempotencia)
 	if err != nil {
 		return nil, errorDeUsuarios(ctx, err)
 	}
-	return &RespuestaUsuario{Body: Usuario(usuario)}, nil
+	return &RespuestaCrearUsuario{Repetida: repetida, Body: Usuario(usuario)}, nil
 }
 
 func (m *manejadorUsuarios) obtenerUsuario(ctx context.Context, entrada *EntradaObtenerUsuario) (*RespuestaUsuario, error) {
@@ -252,6 +258,8 @@ func errorDeUsuarios(ctx context.Context, err error) error {
 		return huma.Error422UnprocessableEntity("El nombre no puede quedar vacío")
 	case errors.Is(err, service.ErrClaveMuyLarga):
 		return huma.Error422UnprocessableEntity("La clave no puede superar 72 bytes")
+	case errors.Is(err, service.ErrIdempotenciaReutilizada):
+		return huma.Error422UnprocessableEntity("La Idempotency-Key ya se usó con otros datos; usa una clave nueva")
 	case errors.Is(err, service.ErrCambioPropio):
 		return huma.Error422UnprocessableEntity("No puedes desactivar tu propia cuenta ni cambiar tu rol")
 	case errors.Is(err, service.ErrSesionNoVigente):

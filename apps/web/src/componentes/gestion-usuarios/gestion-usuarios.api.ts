@@ -58,15 +58,22 @@ export async function listarNombresDeRoles(
   return roles.map((rol) => rol.nombre)
 }
 
-/** Exige `usuarios:crear`. La clave viaja solo en este cuerpo y Identidad guarda su hash. */
+/**
+ * Exige `usuarios:crear`. La clave viaja solo en este cuerpo y Identidad guarda su hash.
+ * Con `claveIdempotencia`, reintentar con la misma clave y los mismos datos devuelve la cuenta
+ * ya creada en vez de crear otra (cabecera `Idempotency-Key`, vigente 24 horas).
+ */
 export async function crearUsuario(
   baseUrl: string,
   datos: NuevoUsuario,
+  claveIdempotencia?: string,
 ): Promise<Usuario> {
+  const cabeceras: Record<string, string> = { "Content-Type": "application/json" }
+  if (claveIdempotencia) cabeceras["Idempotency-Key"] = claveIdempotencia
   const respuesta = await fetch(url(baseUrl, "/api/usuarios"), {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: cabeceras,
     body: JSON.stringify(datos),
   })
   return leer<Usuario>(respuesta, "No se pudo crear el usuario.")

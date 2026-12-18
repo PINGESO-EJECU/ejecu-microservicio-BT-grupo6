@@ -553,7 +553,10 @@ export interface operations {
     "crear-usuario": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Opcional. Un reintento con la misma clave y los mismos datos, dentro de 24 horas, devuelve la cuenta ya creada sin crear otra. Con otros datos responde 422. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -566,6 +569,7 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    "Idempotent-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {

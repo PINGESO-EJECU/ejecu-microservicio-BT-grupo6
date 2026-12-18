@@ -40,6 +40,61 @@ func (q *Queries) ActualizarUsuario(ctx context.Context, arg ActualizarUsuarioPa
 	return id, err
 }
 
+const bloquearClaveIdempotencia = `-- name: BloquearClaveIdempotencia :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
+`
+
+// Serializa las peticiones con la misma clave hasta el fin de la transacción.
+func (q *Queries) BloquearClaveIdempotencia(ctx context.Context, llave string) error {
+	_, err := q.db.Exec(ctx, bloquearClaveIdempotencia, llave)
+	return err
+}
+
+const borrarClaveIdempotenciaVencida = `-- name: BorrarClaveIdempotenciaVencida :exec
+DELETE FROM claves_idempotencia
+WHERE actor_id = $1
+  AND operacion = $2
+  AND clave = $3
+  AND expira_en <= NOW()
+`
+
+type BorrarClaveIdempotenciaVencidaParams struct {
+	ActorID   pgtype.UUID
+	Operacion string
+	Clave     string
+}
+
+func (q *Queries) BorrarClaveIdempotenciaVencida(ctx context.Context, arg BorrarClaveIdempotenciaVencidaParams) error {
+	_, err := q.db.Exec(ctx, borrarClaveIdempotenciaVencida, arg.ActorID, arg.Operacion, arg.Clave)
+	return err
+}
+
+const buscarClaveIdempotencia = `-- name: BuscarClaveIdempotencia :one
+SELECT huella, usuario_id
+FROM claves_idempotencia
+WHERE actor_id = $1
+  AND operacion = $2
+  AND clave = $3
+`
+
+type BuscarClaveIdempotenciaParams struct {
+	ActorID   pgtype.UUID
+	Operacion string
+	Clave     string
+}
+
+type BuscarClaveIdempotenciaRow struct {
+	Huella    string
+	UsuarioID pgtype.UUID
+}
+
+func (q *Queries) BuscarClaveIdempotencia(ctx context.Context, arg BuscarClaveIdempotenciaParams) (BuscarClaveIdempotenciaRow, error) {
+	row := q.db.QueryRow(ctx, buscarClaveIdempotencia, arg.ActorID, arg.Operacion, arg.Clave)
+	var i BuscarClaveIdempotenciaRow
+	err := row.Scan(&i.Huella, &i.UsuarioID)
+	return i, err
+}
+
 const buscarPermisosVigentes = `-- name: BuscarPermisosVigentes :one
 SELECT u.activo,
        COALESCE(
@@ -173,6 +228,39 @@ func (q *Queries) CrearUsuario(ctx context.Context, arg CrearUsuarioParams) (pgt
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const guardarClaveIdempotencia = `-- name: GuardarClaveIdempotencia :exec
+INSERT INTO claves_idempotencia (actor_id, operacion, clave, huella, usuario_id, expira_en)
+VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    NOW() + make_interval(hours => $6::int)
+)
+`
+
+type GuardarClaveIdempotenciaParams struct {
+	ActorID       pgtype.UUID
+	Operacion     string
+	Clave         string
+	Huella        string
+	UsuarioID     pgtype.UUID
+	HorasVigencia int32
+}
+
+func (q *Queries) GuardarClaveIdempotencia(ctx context.Context, arg GuardarClaveIdempotenciaParams) error {
+	_, err := q.db.Exec(ctx, guardarClaveIdempotencia,
+		arg.ActorID,
+		arg.Operacion,
+		arg.Clave,
+		arg.Huella,
+		arg.UsuarioID,
+		arg.HorasVigencia,
+	)
+	return err
 }
 
 const listarPermisosDelRol = `-- name: ListarPermisosDelRol :many

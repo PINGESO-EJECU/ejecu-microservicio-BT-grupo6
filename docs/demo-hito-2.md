@@ -60,6 +60,20 @@ curl -s -b admin.txt -X PATCH -H 'Content-Type: application/json' -d '{"activo":
 Una cuenta desactivada no puede iniciar sesión, y si ya tenía sesión, su siguiente petición recibe
 `401`. Nadie puede desactivarse ni quitarse el rol a sí mismo (`422`).
 
+### Reintentos con `Idempotency-Key`
+
+Un cliente al que se le cortó la respuesta puede reintentar el alta con la misma clave: dentro de
+24 horas recibe la misma cuenta con `Idempotent-Replayed: true`, sin crear otra ni auditar de nuevo.
+
+```bash
+alta() { curl -s -b admin.txt -H 'Content-Type: application/json' -H "Idempotency-Key: $1" \
+  -D - -o /dev/null -d "{\"correo\":\"bea.demo@base-tecnica.test\",\"nombre\":\"$2\",\"clave\":\"clave-de-bea\",\"rol\":\"operador\"}" \
+  "$B/api/usuarios" | grep -iE '^HTTP|^idempotent-replayed'; }
+alta demo-bea-1 "Bea Demo"   # 201, Idempotent-Replayed: false
+alta demo-bea-1 "Bea Demo"   # 201, Idempotent-Replayed: true (la misma cuenta)
+alta demo-bea-1 "Bea Otra"   # 422: la clave ya se usó con otros datos
+```
+
 ## 4. Logs por petición
 
 ```bash

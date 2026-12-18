@@ -18,6 +18,16 @@ type Auditorium struct {
 	CreadoEn  pgtype.Timestamptz
 }
 
+type ClavesIdempotencium struct {
+	ActorID   pgtype.UUID
+	Operacion string
+	Clave     string
+	Huella    string
+	UsuarioID pgtype.UUID
+	CreadoEn  pgtype.Timestamptz
+	ExpiraEn  pgtype.Timestamptz
+}
+
 type Permiso struct {
 	ID          pgtype.UUID
 	Codigo      string
