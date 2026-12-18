@@ -7,7 +7,8 @@ catalog:
   react: 19.2.8
   react-dom: 19.2.8
   typescript: 6.0.3
-  vite: 8.1.6
+  # 8.1.7 y no 8.1.6 como en el DAS: corrige GHSA-p4f5-76q4-ffq7 (crítica, RCE en el servidor de desarrollo).
+  vite: 8.1.7
   "@vitejs/plugin-react": 6.0.4
   vitest: 4.1.10
   # No están en la tabla del DAS: tipos de React para TypeScript y cobertura para SonarQube

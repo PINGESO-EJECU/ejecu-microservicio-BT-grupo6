@@ -77,7 +77,7 @@ func RegistrarRutasSesiones(apiHuma huma.API, sesiones *service.Sesiones, emisor
 		Summary:       "Cierra la sesión",
 		Tags:          []string{"Sesiones"},
 		DefaultStatus: http.StatusNoContent,
-	}, cerrarSesion)
+	}, m.cerrarSesion)
 }
 
 func (m *manejadorSesiones) iniciarSesion(ctx context.Context, entrada *EntradaInicioSesion) (*RespuestaInicioSesion, error) {
@@ -133,7 +133,14 @@ func verificarCookieSesion(emisor *auth.EmisorJWT, valorCookie string) (auth.Cla
 	return claims, nil
 }
 
-func cerrarSesion(_ context.Context, _ *struct{}) (*RespuestaCierreSesion, error) {
+// cerrarSesion borra la cookie siempre. Si la sesión era válida, el cierre queda en auditoria; si
+// no se puede registrar, igual se cierra: dejar al usuario con la sesión abierta sería peor.
+func (m *manejadorSesiones) cerrarSesion(ctx context.Context, entrada *EntradaSesionActual) (*RespuestaCierreSesion, error) {
+	if claims, err := verificarCookieSesion(m.emisor, entrada.ValorCookie); err == nil {
+		if err := m.sesiones.Cerrar(ctx, claims.Subject); err != nil {
+			slog.ErrorContext(ctx, "no se pudo registrar el cierre de sesión", "error", err)
+		}
+	}
 	// MaxAge negativo indica al navegador que elimine la cookie.
 	return &RespuestaCierreSesion{Cookie: cookieSesion("", -1)}, nil
 }

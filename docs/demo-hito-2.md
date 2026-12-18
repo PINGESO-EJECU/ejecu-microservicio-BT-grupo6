@@ -72,11 +72,16 @@ Cada línea es JSON con `servicio`, `version`, `request_id`, `metodo`, `ruta` (e
 
 ## 5. Auditoría
 
+Quedan registrados los cambios a usuarios (`usuarios.crear`, `usuarios.actualizar`) y cada intento
+de sesión: `sesiones.iniciar`, `sesiones.rechazar` (sin actor, con el motivo) y `sesiones.cerrar`.
+
 ```bash
 set -a; . ./.env; set +a
 docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c \
-  "SELECT u.correo AS quien, a.accion, a.detalle, a.creado_en FROM auditoria a
-   LEFT JOIN usuarios u ON u.id = a.usuario_id ORDER BY a.creado_en"
+  "SELECT u.correo AS quien, a.accion, c.correo AS cuenta, a.detalle, a.creado_en FROM auditoria a
+   LEFT JOIN usuarios u ON u.id = a.usuario_id
+   LEFT JOIN usuarios c ON c.id::text = a.recurso_id
+   ORDER BY a.creado_en DESC LIMIT 20"
 ```
 
 ## 6. Pruebas y umbrales
