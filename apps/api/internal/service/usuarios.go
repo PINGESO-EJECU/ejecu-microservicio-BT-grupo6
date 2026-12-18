@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,6 +35,8 @@ var (
 	ErrCorreoDuplicado = errors.New("ya existe un usuario con ese correo")
 	ErrNombreVacio     = errors.New("el nombre está vacío")
 	ErrClaveMuyLarga   = errors.New("la clave supera el límite de bcrypt")
+	// ErrIdempotenciaReutilizada: la Idempotency-Key ya se usó con otros datos.
+	ErrIdempotenciaReutilizada = errors.New("la clave de idempotencia ya se usó con otros datos")
 	// ErrCambioPropio: nadie puede desactivar su propia cuenta ni cambiar su rol. Así quien
 	// administra no se queda sin acceso y siempre queda al menos un administrador activo.
 	ErrCambioPropio = errors.New("no se puede desactivar ni cambiar el rol de la propia cuenta")
@@ -44,7 +48,7 @@ type DatosUsuarios interface {
 	ListarUsuarios(ctx context.Context) ([]repository.ListarUsuariosRow, error)
 	BuscarUsuarioPorID(ctx context.Context, id pgtype.UUID) (repository.BuscarUsuarioPorIDRow, error)
 	ListarRolesConPermisos(ctx context.Context) ([]repository.ListarRolesConPermisosRow, error)
-	CrearUsuario(ctx context.Context, nuevo store.NuevoUsuario, auditoria store.RegistroAuditoria) (repository.BuscarUsuarioPorIDRow, error)
+	CrearUsuario(ctx context.Context, nuevo store.NuevoUsuario, auditoria store.RegistroAuditoria, idempotencia *store.ClaveIdempotencia) (repository.BuscarUsuarioPorIDRow, bool, error)
 	ActualizarUsuario(ctx context.Context, id pgtype.UUID, cambios store.CambiosUsuario, auditoria store.RegistroAuditoria) (repository.BuscarUsuarioPorIDRow, error)
 }
 
@@ -146,30 +150,49 @@ func (u *Usuarios) ListarRoles(ctx context.Context) ([]Rol, error) {
 	return roles, nil
 }
 
-func (u *Usuarios) Crear(ctx context.Context, actorID string, datos DatosNuevoUsuario) (Usuario, error) {
+// Crear registra la cuenta. Con claveIdempotencia, un reintento con la misma clave y los mismos
+// datos devuelve la cuenta ya creada con repetida en true, sin crear otra ni auditar de nuevo.
+func (u *Usuarios) Crear(ctx context.Context, actorID string, datos DatosNuevoUsuario, claveIdempotencia string) (usuario Usuario, repetida bool, err error) {
 	correo := strings.ToLower(strings.TrimSpace(datos.Correo))
 	nombre := strings.TrimSpace(datos.Nombre)
 	if nombre == "" {
-		return Usuario{}, ErrNombreVacio
+		return Usuario{}, false, ErrNombreVacio
 	}
 
 	// El hash se calcula fuera de la transacción para no retenerla mientras trabaja bcrypt.
 	hash, err := auth.GenerarHashClave(datos.Clave)
 	if errors.Is(err, auth.ErrClaveDemasiadoLarga) {
-		return Usuario{}, ErrClaveMuyLarga
+		return Usuario{}, false, ErrClaveMuyLarga
 	}
 	if err != nil {
-		return Usuario{}, fmt.Errorf("generar hash de la clave: %w", err)
+		return Usuario{}, false, fmt.Errorf("generar hash de la clave: %w", err)
 	}
 
 	// El detalle de auditoría nunca incluye la clave ni su hash.
 	auditoria, err := nuevaAuditoria(actorID, "usuarios.crear", map[string]any{"correo": correo, "rol": datos.Rol})
 	if err != nil {
-		return Usuario{}, err
+		return Usuario{}, false, err
 	}
 
-	fila, err := u.datos.CrearUsuario(ctx, store.NuevoUsuario{Correo: correo, Nombre: nombre, ClaveHash: hash, Rol: datos.Rol}, auditoria)
-	return traducirResultado(fila, err)
+	var idempotencia *store.ClaveIdempotencia
+	if claveIdempotencia != "" {
+		idempotencia = &store.ClaveIdempotencia{Clave: claveIdempotencia, Huella: huellaAlta(correo, nombre, datos.Rol)}
+	}
+
+	fila, repetida, err := u.datos.CrearUsuario(ctx, store.NuevoUsuario{Correo: correo, Nombre: nombre, ClaveHash: hash, Rol: datos.Rol}, auditoria, idempotencia)
+	if errors.Is(err, store.ErrClaveIdempotenciaReutilizada) {
+		return Usuario{}, false, ErrIdempotenciaReutilizada
+	}
+	usuario, err = traducirResultado(fila, err)
+	return usuario, repetida && err == nil, err
+}
+
+// huellaAlta resume los datos normalizados de un alta para comparar reintentos. La clave de la
+// cuenta no entra: un SHA-256 de ella sería fácil de atacar por fuerza bruta si la tabla se filtra.
+func huellaAlta(correo, nombre, rol string) string {
+	datos, _ := json.Marshal([]string{correo, nombre, rol})
+	suma := sha256.Sum256(datos)
+	return hex.EncodeToString(suma[:])
 }
 
 func (u *Usuarios) Actualizar(ctx context.Context, actorID, id string, cambios CambiosUsuario) (Usuario, error) {

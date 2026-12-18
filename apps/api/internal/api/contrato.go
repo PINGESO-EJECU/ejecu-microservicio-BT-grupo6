@@ -8,4 +8,4 @@ package api
 //
 // La CI falla si contracts/openapi.yaml cambia respecto de main sin subir esta versión, y el
 // paquete @pingeso-ejecu/base-tecnica-ui la declara en contratoApi.version.
-const VersionContrato = "1.1.0"
+const VersionContrato = "1.2.0"

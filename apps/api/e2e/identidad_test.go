@@ -40,12 +40,21 @@ func nuevoCliente(t *testing.T, direccion string) *clienteE2E {
 
 func (c *clienteE2E) enviar(metodo, ruta, cuerpo string) (int, []byte) {
 	c.t.Helper()
+	codigo, datos, _ := c.enviarConCabeceras(metodo, ruta, cuerpo, nil)
+	return codigo, datos
+}
+
+func (c *clienteE2E) enviarConCabeceras(metodo, ruta, cuerpo string, cabeceras map[string]string) (int, []byte, http.Header) {
+	c.t.Helper()
 	peticion, err := http.NewRequest(metodo, c.direccion+ruta, strings.NewReader(cuerpo))
 	if err != nil {
 		c.t.Fatal(err)
 	}
 	if cuerpo != "" {
 		peticion.Header.Set("Content-Type", "application/json")
+	}
+	for nombre, valor := range cabeceras {
+		peticion.Header.Set(nombre, valor)
 	}
 	if c.sesion != "" {
 		peticion.AddCookie(&http.Cookie{Name: "sesion", Value: c.sesion})
@@ -60,7 +69,7 @@ func (c *clienteE2E) enviar(metodo, ruta, cuerpo string) (int, []byte) {
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	return respuesta.StatusCode, datos
+	return respuesta.StatusCode, datos, respuesta.Header
 }
 
 // iniciarSesion devuelve el código de la respuesta y, si fue 200, deja la cookie en el cliente.
@@ -189,6 +198,7 @@ func probarIdentidad(t *testing.T, ctx context.Context, conexion *pgx.Conn, dire
 	paso("El administrador sigue listando usuarios", codigo)
 
 	probarAltasSimultaneas(t, ctx, conexion, admin, reporte)
+	probarIdempotencia(t, ctx, conexion, admin, reporte)
 	verificarAuditoria(t, ctx, conexion, idAdmin, reporte)
 }
 
@@ -280,6 +290,73 @@ func probarAltasSimultaneas(t *testing.T, ctx context.Context, conexion *pgx.Con
 		t.Fatal(err)
 	}
 	anotar(reporte, "Dos altas simultáneas con el mismo correo", fmt.Sprintf("%v, %d fila en PostgreSQL", codigos, filas))
+}
+
+// probarIdempotencia reintenta altas con Idempotency-Key, como haría un cliente al que se le cortó
+// la respuesta. Ningún reintento puede crear una segunda cuenta ni otro registro de auditoría.
+func probarIdempotencia(t *testing.T, ctx context.Context, conexion *pgx.Conn, admin *clienteE2E, reporte *strings.Builder) {
+	t.Helper()
+	alta := func(paso, clave, correo, nombre string) (int, string) {
+		t.Helper()
+		codigo, datos, cabeceras := admin.enviarConCabeceras(http.MethodPost, rutaUsuarios,
+			cuerpoNuevoUsuario(correo, nombre, claveNuevaE2E, "operador"), map[string]string{"Idempotency-Key": clave})
+		repetida := cabeceras.Get("Idempotent-Replayed")
+		if repetida == "" {
+			repetida = "sin cabecera"
+		}
+		anotar(reporte, paso, fmt.Sprintf("%d, Idempotent-Replayed: %s", codigo, repetida))
+		if codigo != http.StatusCreated {
+			return codigo, ""
+		}
+		return codigo, leerUsuario(t, datos).ID
+	}
+	contar := func(correo string) string {
+		t.Helper()
+		var cuentas, auditorias int
+		err := conexion.QueryRow(ctx, `
+			SELECT (SELECT count(*) FROM usuarios WHERE lower(correo) = $1),
+			       (SELECT count(*) FROM auditoria WHERE accion = 'usuarios.crear' AND detalle->>'correo' = $1)`,
+			correo).Scan(&cuentas, &auditorias)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprintf("%d cuenta y %d registro de auditoría en PostgreSQL", cuentas, auditorias)
+	}
+
+	_, primera := alta("Alta con Idempotency-Key", "alta-ana-1", "ana.idem@base-tecnica.test", "Ana Idem")
+	_, reintento := alta("Reintento con la misma clave y los mismos datos", "alta-ana-1", " ANA.IDEM@base-tecnica.test ", "Ana Idem")
+	if reintento != primera {
+		t.Fatalf("el reintento devolvió otra cuenta: %s y %s", primera, reintento)
+	}
+	alta("Reintento con la misma clave y otro nombre", "alta-ana-1", "ana.idem@base-tecnica.test", "Ana Otra")
+	alta("Idempotency-Key de 256 caracteres", strings.Repeat("k", 256), "ana.larga@base-tecnica.test", "Ana Larga")
+	codigo, _ := admin.enviar(http.MethodPost, rutaUsuarios, cuerpoNuevoUsuario("ana.idem@base-tecnica.test", "Ana Idem", claveNuevaE2E, "operador"))
+	anotar(reporte, "El mismo alta sin Idempotency-Key", strconv.Itoa(codigo))
+	anotar(reporte, "Después de los reintentos", contar("ana.idem@base-tecnica.test"))
+
+	// Dos reintentos simultáneos: el segundo espera al primero y devuelve la misma cuenta.
+	ids := make([]string, 2)
+	codigos := make([]int, 2)
+	partida := make(chan struct{})
+	var grupo sync.WaitGroup
+	for i := range ids {
+		grupo.Go(func() {
+			<-partida
+			var datos []byte
+			codigos[i], datos, _ = admin.enviarConCabeceras(http.MethodPost, rutaUsuarios,
+				cuerpoNuevoUsuario("simultanea@base-tecnica.test", "Simultánea", claveNuevaE2E, "invitado"),
+				map[string]string{"Idempotency-Key": "alta-simultanea"})
+			if codigos[i] == http.StatusCreated {
+				ids[i] = leerUsuario(t, datos).ID
+			}
+		})
+	}
+	close(partida)
+	grupo.Wait()
+	if ids[0] == "" || ids[0] != ids[1] {
+		t.Fatalf("los reintentos simultáneos no devolvieron la misma cuenta: %v %v", codigos, ids)
+	}
+	anotar(reporte, "Dos altas simultáneas con la misma Idempotency-Key", fmt.Sprintf("%v, la misma cuenta, %s", codigos, contar("simultanea@base-tecnica.test")))
 }
 
 // verificarAuditoria lista los cambios a usuarios registrados a nombre del administrador. Las

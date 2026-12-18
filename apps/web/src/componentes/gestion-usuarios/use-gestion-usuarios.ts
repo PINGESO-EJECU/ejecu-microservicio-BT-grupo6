@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   actualizarUsuario,
   crearUsuario,
@@ -15,6 +15,9 @@ export function useGestionUsuarios(baseUrl: string) {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // Idempotency-Key del alta en curso: se reutiliza mientras se reenvíen los mismos datos, así un
+  // reintento tras un corte de red no crea una segunda cuenta.
+  const altaPendiente = useRef<{ datos: string; clave: string } | null>(null)
 
   const cargar = useCallback(
     async (signal?: AbortSignal) => {
@@ -55,7 +58,8 @@ export function useGestionUsuarios(baseUrl: string) {
       setUsuarios((actuales) =>
         reemplaza
           ? actuales.map((u) => (u.id === reemplaza ? usuario : u))
-          : [...actuales, usuario],
+          : // Un alta repetida devuelve la misma cuenta: no se agrega dos veces.
+            [...actuales.filter((u) => u.id !== usuario.id), usuario],
       )
       return true
     } catch (err) {
@@ -72,7 +76,16 @@ export function useGestionUsuarios(baseUrl: string) {
     cargando,
     guardando,
     error,
-    crear: (datos: NuevoUsuario) => ejecutar(() => crearUsuario(baseUrl, datos)),
+    crear: async (datos: NuevoUsuario) => {
+      const firma = JSON.stringify(datos)
+      if (altaPendiente.current?.datos !== firma) {
+        altaPendiente.current = { datos: firma, clave: crypto.randomUUID() }
+      }
+      const { clave } = altaPendiente.current
+      const creado = await ejecutar(() => crearUsuario(baseUrl, datos, clave))
+      if (creado) altaPendiente.current = null
+      return creado
+    },
     actualizar: (id: string, cambios: CambiosUsuario) =>
       ejecutar(() => actualizarUsuario(baseUrl, id, cambios), id),
   }

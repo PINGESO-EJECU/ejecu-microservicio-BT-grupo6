@@ -39,6 +39,36 @@ describe("GestionUsuarios", () => {
     expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("")
   })
 
+  test("reintenta el alta con la misma Idempotency-Key tras un corte de red", async () => {
+    const claves: (string | null)[] = []
+    servidor.use(
+      http.post("*/api/usuarios", ({ request }) => {
+        claves.push(request.headers.get("Idempotency-Key"))
+        // El primer intento se corta; los siguientes siguen al servidor simulado.
+        return claves.length === 1 ? HttpResponse.error() : undefined
+      }),
+    )
+    await iniciarSesionSimulada()
+    render(<GestionUsuarios baseUrl="" permisos={todos} />)
+    await screen.findByRole("cell", { name: "ana@base-tecnica.test" })
+
+    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Dani Red" } })
+    fireEvent.change(screen.getByLabelText("Correo"), {
+      target: { value: "dani@base-tecnica.test" },
+    })
+    fireEvent.change(screen.getByLabelText("Clave inicial"), {
+      target: { value: "clave-1234" },
+    })
+    fireEvent.click(screen.getByRole("button", { name: /crear usuario/i }))
+    await screen.findByRole("alert")
+    fireEvent.click(screen.getByRole("button", { name: /crear usuario/i }))
+
+    await screen.findByRole("cell", { name: "dani@base-tecnica.test" })
+    expect(claves).toHaveLength(2)
+    expect(claves[0]).toBeTruthy()
+    expect(claves[1]).toBe(claves[0])
+  })
+
   test("desactiva y cambia el rol de un usuario", async () => {
     await iniciarSesionSimulada()
     render(<GestionUsuarios baseUrl="" permisos={todos} />)

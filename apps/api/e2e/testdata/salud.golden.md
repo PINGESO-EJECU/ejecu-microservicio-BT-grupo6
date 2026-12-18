@@ -47,11 +47,20 @@
 - El administrador intenta quitarse el rol: 422
 - El administrador sigue listando usuarios: 200
 - Dos altas simultáneas con el mismo correo: [201 409], 1 fila en PostgreSQL
+- Alta con Idempotency-Key: 201, Idempotent-Replayed: false
+- Reintento con la misma clave y los mismos datos: 201, Idempotent-Replayed: true
+- Reintento con la misma clave y otro nombre: 422, Idempotent-Replayed: sin cabecera
+- Idempotency-Key de 256 caracteres: 422, Idempotent-Replayed: sin cabecera
+- El mismo alta sin Idempotency-Key: 409
+- Después de los reintentos: 1 cuenta y 1 registro de auditoría en PostgreSQL
+- Dos altas simultáneas con la misma Idempotency-Key: [201 201], la misma cuenta, 1 cuenta y 1 registro de auditoría en PostgreSQL
 - Auditoría registrada a nombre del administrador:
   - usuarios.crear usuarios {"rol": "operador", "correo": "nueva.cuenta@base-tecnica.test"}
   - usuarios.actualizar usuarios {"nombre": "Cuenta Renombrada"}
   - usuarios.actualizar usuarios {"activo": false}
   - usuarios.crear usuarios {"rol": "invitado", "correo": "carrera@base-tecnica.test"}
+  - usuarios.crear usuarios {"rol": "operador", "correo": "ana.idem@base-tecnica.test"}
+  - usuarios.crear usuarios {"rol": "invitado", "correo": "simultanea@base-tecnica.test"}
 - X-Request-Id enviado por el cliente: se devuelve el mismo
 - X-Request-Id ausente: se genera uno de 32 caracteres hexadecimales
 - X-Request-Id con espacios: se genera uno de 32 caracteres hexadecimales

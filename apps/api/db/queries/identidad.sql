@@ -84,3 +84,32 @@ LEFT JOIN roles_permisos rp ON rp.rol_id = u.rol_id
 LEFT JOIN permisos p ON p.id = rp.permiso_id
 WHERE u.id = sqlc.arg(id)
 GROUP BY u.id;
+
+-- name: BloquearClaveIdempotencia :exec
+-- Serializa las peticiones con la misma clave hasta el fin de la transacción.
+SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg(llave)::text, 0));
+
+-- name: BorrarClaveIdempotenciaVencida :exec
+DELETE FROM claves_idempotencia
+WHERE actor_id = sqlc.arg(actor_id)
+  AND operacion = sqlc.arg(operacion)
+  AND clave = sqlc.arg(clave)
+  AND expira_en <= NOW();
+
+-- name: BuscarClaveIdempotencia :one
+SELECT huella, usuario_id
+FROM claves_idempotencia
+WHERE actor_id = sqlc.arg(actor_id)
+  AND operacion = sqlc.arg(operacion)
+  AND clave = sqlc.arg(clave);
+
+-- name: GuardarClaveIdempotencia :exec
+INSERT INTO claves_idempotencia (actor_id, operacion, clave, huella, usuario_id, expira_en)
+VALUES (
+    sqlc.arg(actor_id),
+    sqlc.arg(operacion),
+    sqlc.arg(clave),
+    sqlc.arg(huella),
+    sqlc.arg(usuario_id),
+    NOW() + make_interval(hours => sqlc.arg(horas_vigencia)::int)
+);
