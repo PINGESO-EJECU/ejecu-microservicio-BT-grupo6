@@ -41,14 +41,14 @@ Al iniciar sesión mediante `POST /api/sesiones`, la Base Técnica entrega el JW
 | `iat`      | `number`        | Marca de tiempo Unix (segundos) de emisión              | `1795996800`                                       |
 | `exp`      | `number`        | Marca de tiempo Unix (segundos) de expiración (8 horas) | `1796025600`                                       |
 
-En Identidad, `JWT_AUDIENCES` indica los destinatarios separados por comas. Para la integración con Catálogo, Stock y Registro de ventas, configurar `JWT_AUDIENCES=catalogo,stock,registro-ventas`: Catálogo y Registro de ventas reenvían el mismo JWT a Stock y cada uno exige su identificador en `aud`. Se pueden agregar otros identificadores acordados cuando el mismo JWT se reenvíe a esos servicios. Una lista vacía omite `aud`. El cambio se aplica al emitir un JWT nuevo, por lo que se requiere volver a iniciar sesión.
+En Identidad, `JWT_AUDIENCES` indica los destinatarios separados por comas. Para la integración con Catálogo, Stock, Registro de ventas, Productos e IVA, configurar `JWT_AUDIENCES=catalogo,stock,registro-ventas,productos,iva`: Catálogo y Registro de ventas reenvían el mismo JWT a Stock y cada uno exige su identificador en `aud`. Se pueden agregar otros identificadores acordados cuando el mismo JWT se reenvíe a esos servicios. Una lista vacía omite `aud`. El cambio se aplica al emitir un JWT nuevo, por lo que se requiere volver a iniciar sesión.
 
 ## 3. Reglas de validación para microservicios externos
 
 1. Configurar `AUTH_JWKS_URL` apuntando a `GET /.well-known/jwks.json` del servicio de identidad y cachear el conjunto de claves (refrescando si llega un `kid` desconocido; en Go usar `github.com/MicahParks/keyfunc/v3`).
 2. Verificar la firma `EdDSA` (`Ed25519`) utilizando la clave pública `x` correspondiente al `kid` del encabezado del JWT.
 3. Comprobar que `iss == "base-tecnica-grupo6"` y que `exp` sea mayor al instante actual en UTC.
-4. Si el consumidor exige audiencia, comprobar que `aud` contenga su identificador configurado. Por ejemplo, Catálogo usa `AUTH_AUDIENCE=catalogo`, Stock usa `AUTH_AUDIENCE=stock` y Registro de ventas usa `AUTH_AUDIENCE=registro-ventas`, todos con `AUTH_ISSUER=base-tecnica-grupo6`.
+4. Si el consumidor exige audiencia, comprobar que `aud` contenga su identificador configurado. Por ejemplo, Catálogo usa `AUTH_AUDIENCE=catalogo`, Stock usa `AUTH_AUDIENCE=stock`, Registro de ventas usa `AUTH_AUDIENCE=registro-ventas`, Productos usa `AUTH_AUDIENCE=productos` e IVA usa `AUTH_AUDIENCE=iva`, todos con `AUTH_ISSUER=base-tecnica-grupo6`.
 5. Autorizar la operación verificando que el arreglo `permisos` contenga el código `<recurso>:<accion>` requerido por el endpoint.
 
 ## 4. Origen de los datos y vigencia de la sesión

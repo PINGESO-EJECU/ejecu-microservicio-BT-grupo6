@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -130,6 +131,7 @@ func probarIdentidad(t *testing.T, ctx context.Context, conexion *pgx.Conn, dire
 
 	admin := nuevoCliente(t, direccion)
 	paso("Inicio de sesión del administrador", admin.iniciarSesion(correoAdminE2E, claveAdminE2E))
+	verificarPermisosJWTAdmin(t, admin.sesion)
 
 	codigo, datos := admin.enviar(http.MethodGet, rutaRoles, "")
 	paso("Listar roles con sus permisos", codigo)
@@ -202,6 +204,25 @@ func probarIdentidad(t *testing.T, ctx context.Context, conexion *pgx.Conn, dire
 	verificarAuditoria(t, ctx, conexion, idAdmin, reporte)
 }
 
+// verificarPermisosJWTAdmin confirma que el token del administrador incluye el permiso que
+// exige Productos para crear, editar y eliminar, y la audiencia que valida ese servicio.
+func verificarPermisosJWTAdmin(t *testing.T, token string) {
+	t.Helper()
+	var claims struct {
+		Permisos []string `json:"permisos"`
+		jwt.RegisteredClaims
+	}
+	if _, _, err := jwt.NewParser().ParseUnverified(token, &claims); err != nil {
+		t.Fatalf("leer los claims del JWT del administrador: %v", err)
+	}
+	if !slices.Contains(claims.Permisos, "productos:administrar") {
+		t.Fatalf("el JWT del administrador no incluye productos:administrar: %v", claims.Permisos)
+	}
+	if !slices.Contains(claims.Audience, "productos") {
+		t.Fatalf("el JWT del administrador no incluye la audiencia productos: %v", claims.Audience)
+	}
+}
+
 // verificarRolesDesdeBase confirma que el catálogo sale de PostgreSQL y no de datos fijos.
 func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 	t.Helper()
@@ -221,20 +242,23 @@ func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 		"administrador": {
 			"auditoria:leer", "boletas:anular", "boletas:consultar", "boletas:emitir",
 			"catalogo:administrar", "catalogo:operar",
-			"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
-			"roles:leer", "sesiones:leer",
+			"historial:consultar", "inventario:consultar", "inventario:operar",
+			"iva:consultar", "iva:exportar", "iva:operar", "productos:administrar",
+			"reportes:operar", "roles:leer", "sesiones:leer",
 			"stock:administrar", "stock:consultar", "stock:operar",
 			"usuarios:crear", "usuarios:editar", "usuarios:leer",
 			"ventas:consultar", "ventas:operar",
 		},
 		"auditor": {
 			"auditoria:leer", "boletas:consultar", "historial:consultar", "inventario:consultar",
+			"iva:consultar", "iva:exportar",
 			"roles:leer", "sesiones:leer", "stock:consultar", "usuarios:leer", "ventas:consultar",
 		},
 		"invitado": {"sesiones:leer"},
 		"operador": {
 			"boletas:consultar", "boletas:emitir", "catalogo:operar",
-			"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
+			"historial:consultar", "inventario:consultar", "inventario:operar",
+			"iva:consultar", "iva:operar", "reportes:operar",
 			"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar",
 			"usuarios:leer", "ventas:consultar", "ventas:operar",
 		},

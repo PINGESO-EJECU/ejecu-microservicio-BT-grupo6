@@ -82,7 +82,8 @@ export const MODULOS_CURSO: DefinicionModulo[] = [
     nombre: "IVA y exportación",
     grupo: "Grupo 7 · IVA y exportación",
     descripcion:
-      "IVA y exportación de las ventas registradas. Su repositorio aún no está en la organización.",
+      "Resumen mensual del IVA de las ventas registradas y su exportación a Excel.",
+    permisoRequerido: "iva:consultar",
   },
   {
     id: "stock",

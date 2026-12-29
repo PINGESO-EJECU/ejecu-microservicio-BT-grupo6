@@ -42,7 +42,7 @@ func TestSaludDelServicio(t *testing.T) {
 
 	conexion := conectarBase(t, ctx, urlBaseDatos)
 	idUsuario := prepararSesiones(t, ctx, conexion)
-	t.Setenv("JWT_AUDIENCES", "stock, catalogo")
+	t.Setenv("JWT_AUDIENCES", "stock, catalogo, productos")
 	servicio, direccion, logs := levantarServicio(t, binario, urlBaseDatos)
 
 	var reporte strings.Builder
@@ -77,11 +77,14 @@ func verificarAudienciasJWT(t *testing.T, token string) {
 	if _, _, err := jwt.NewParser().ParseUnverified(token, &claims); err != nil {
 		t.Fatalf("leer los claims del JWT: %v", err)
 	}
-	if esperadas := []string{"stock", "catalogo"}; !slices.Equal(claims.Audience, esperadas) {
+	if esperadas := []string{"stock", "catalogo", "productos"}; !slices.Equal(claims.Audience, esperadas) {
 		t.Fatalf("audiencias: se esperaba %v y llegó %v", esperadas, claims.Audience)
 	}
 	if err := jwt.NewValidator(jwt.WithAudience("stock")).Validate(&claims); err != nil {
 		t.Fatalf("la audiencia stock debe ser válida: %v", err)
+	}
+	if err := jwt.NewValidator(jwt.WithAudience("productos")).Validate(&claims); err != nil {
+		t.Fatalf("la audiencia productos debe ser válida: %v", err)
 	}
 	if err := jwt.NewValidator(jwt.WithAudience("otro-servicio")).Validate(&claims); !errors.Is(err, jwt.ErrTokenInvalidAudience) {
 		t.Fatalf("se esperaba un error de audiencia para otro-servicio, llegó %v", err)
