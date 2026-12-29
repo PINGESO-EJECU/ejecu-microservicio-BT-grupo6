@@ -242,7 +242,8 @@ func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 		"administrador": {
 			"auditoria:leer", "boletas:anular", "boletas:consultar", "boletas:emitir",
 			"catalogo:administrar", "catalogo:operar",
-			"historial:consultar", "inventario:consultar", "inventario:operar", "productos:administrar",
+			"historial:consultar", "inventario:consultar", "inventario:operar",
+			"iva:consultar", "iva:exportar", "iva:operar", "productos:administrar",
 			"reportes:operar", "roles:leer", "sesiones:leer",
 			"stock:administrar", "stock:consultar", "stock:operar",
 			"usuarios:crear", "usuarios:editar", "usuarios:leer",
@@ -250,12 +251,14 @@ func verificarRolesDesdeBase(t *testing.T, datos []byte) {
 		},
 		"auditor": {
 			"auditoria:leer", "boletas:consultar", "historial:consultar", "inventario:consultar",
+			"iva:consultar", "iva:exportar",
 			"roles:leer", "sesiones:leer", "stock:consultar", "usuarios:leer", "ventas:consultar",
 		},
 		"invitado": {"sesiones:leer"},
 		"operador": {
 			"boletas:consultar", "boletas:emitir", "catalogo:operar",
-			"historial:consultar", "inventario:consultar", "inventario:operar", "reportes:operar",
+			"historial:consultar", "inventario:consultar", "inventario:operar",
+			"iva:consultar", "iva:operar", "reportes:operar",
 			"roles:leer", "sesiones:leer", "stock:consultar", "stock:operar",
 			"usuarios:leer", "ventas:consultar", "ventas:operar",
 		},

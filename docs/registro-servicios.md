@@ -14,7 +14,7 @@ Este documento reúne, en un solo lugar, cómo se integra cada paquete de Ejecuc
 | G4    | [Historial e inventario](https://github.com/PINGESO-EJECU/Pingeso-Historial-e-inventario-Grupo-de-desarrollo-4) | [`openapi.yaml`](https://github.com/PINGESO-EJECU/Pingeso-Historial-e-inventario-Grupo-de-desarrollo-4/blob/main/contracts/openapi.yaml) (0.2.0) | No exige          | `historial:consultar`, `inventario:consultar`, `inventario:operar`, `reportes:operar`                 | Permisos creados (migración 00008); pruebas por confirmar |
 | G5    | [Ranking y rentabilidad](https://github.com/PINGESO-EJECU/ejecu-ranking-grupo5)                                 | [`openapi.yaml`](https://github.com/PINGESO-EJECU/ejecu-ranking-grupo5/blob/main/contracts/openapi.yaml) (0.0.0)                                 | No exige          | No define. Consulta Ventas con el JWT del usuario, que necesita `ventas:consultar`                    | Configuración enviada el 13-12; pruebas por confirmar     |
 | G6    | Identidad (este repositorio)                                                                                    | [`openapi.yaml`](../contracts/openapi.yaml) (1.2.0)                                                                                              | Emisor            | `usuarios:leer`, `usuarios:crear`, `usuarios:editar`, `roles:leer`, `sesiones:leer`, `auditoria:leer` | Proveedor                                                 |
-| G7    | IVA y exportación                                                                                               | Sin repositorio en la organización                                                                                                               | —                 | —                                                                                                     | Pendiente: ubicar su repositorio                          |
+| G7    | [IVA y exportación](https://github.com/PINGESO-EJECU/servicio-iva)                                              | [`openapi.yaml`](https://github.com/PINGESO-EJECU/servicio-iva/blob/main/contracts/openapi.yaml)                                                 | `iva`             | `iva:consultar`, `iva:exportar`, `iva:operar`                                                         | Permisos creados (migración 00012); pruebas por confirmar |
 | G8    | [Stock](https://github.com/PINGESO-EJECU/stock_pingeso)                                                         | [`openapi.yaml`](https://github.com/PINGESO-EJECU/stock_pingeso/blob/main/contracts/openapi.yaml) (1.0.0)                                        | `stock`           | `stock:consultar`, `stock:operar`, `stock:administrar`                                                | Validada el 12-12                                         |
 | G9    | [Registro de ventas](https://github.com/PINGESO-EJECU/ejecu-registro-ventas)                                    | [`openapi.yaml`](https://github.com/PINGESO-EJECU/ejecu-registro-ventas/blob/main/contracts/openapi.yaml) (1.0.0)                                | `registro-ventas` | `ventas:consultar`, `ventas:operar`                                                                   | Configuración enviada el 13-12; pruebas por confirmar     |
 
@@ -29,6 +29,7 @@ Todos los servicios validan el JWT con `AUTH_JWKS_URL` apuntando a `GET /.well-k
 - **Boleta (G1):** declara sus permisos en el código, pero con `AUTH_JWKS_URL` vacío no bloquea. Identidad ya los tiene (migración `00009`): `administrador` recibe los tres, `operador` consultar y emitir, y `auditor` consultar.
 - **Historial e inventario (G4):** usa los roles contador, bodeguero y vendedor, que no existen en Identidad. Sus permisos ya existen (migración `00008`): `administrador` y `operador` reciben los cuatro, y `auditor` solo los de consulta (`historial:consultar` e `inventario:consultar`). Falta que G4 confirme qué cuentas usa en cada rol.
 - **Productos (G3):** valida el JWT con `AUTH_AUDIENCE=productos` y exige `productos:administrar` en `POST`, `PATCH` y `DELETE /api/productos` y en `POST` y `DELETE /api/productos/{id}/imagen`; los `GET` son públicos. El permiso existe desde la migración `00011` y solo lo recibe `administrador`.
+- **IVA y exportación (G7):** valida el JWT con `AUTH_AUDIENCE=iva` y revisa `iva:consultar` (periodos e IVA de cada venta), `iva:operar` (registrar y anular el IVA de una venta) e `iva:exportar` (exportar los periodos). Identidad aplica la matriz que propone el servicio (migración `00012`): `administrador` recibe los tres, `operador` consultar y operar, y `auditor` consultar y exportar.
 
 ## Dependencias entre servicios
 
@@ -44,7 +45,7 @@ Cada consumidor guarda una copia del contrato de su proveedor en `contracts/exte
 | Stock (G8)              | Productos                            |
 | Registro de ventas (G9) | Productos, Stock                     |
 
-Cuando un servicio reenvía el JWT del usuario a otro, el token debe incluir las audiencias de ambos. Hoy los servicios que exigen `aud` son Catálogo, Stock, Registro de ventas y Productos, y los cuatro están en `JWT_AUDIENCES=catalogo,stock,registro-ventas,productos`. Si otro servicio empieza a exigir audiencia, se agrega su identificador a esa lista.
+Cuando un servicio reenvía el JWT del usuario a otro, el token debe incluir las audiencias de ambos. Hoy los servicios que exigen `aud` son Catálogo, Stock, Registro de ventas, Productos e IVA, y los cinco están en `JWT_AUDIENCES=catalogo,stock,registro-ventas,productos,iva`. Si otro servicio empieza a exigir audiencia, se agrega su identificador a esa lista.
 
 ## Observaciones abiertas
 
@@ -52,7 +53,6 @@ Cuando un servicio reenvía el JWT del usuario a otro, el token debe incluir las
 
 - **La copia del contrato de Identidad en Historial es temporal.** Su `contracts/externos/identidad.yaml` solo describe el JWKS y no coincide con [`contracts/openapi.yaml`](../contracts/openapi.yaml). Conviene que copien el contrato publicado en el release de este repositorio, que desde 1.0.0 declara su versión en `info.version`.
 - **El `.env.example` de Stock** aún tiene valores de ejemplo (`replace-with-...`) en `AUTH_ISSUER` y `AUTH_AUDIENCE`. Los valores reales son `base-tecnica-grupo6` y `stock`.
-- **IVA y exportación (G7)** no tiene repositorio en la organización, aunque sus integrantes sí son miembros.
 
 ## Cómo actualizar este registro
 
